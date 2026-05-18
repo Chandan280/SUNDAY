@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "SUNDAY Companion",
+    "slug": "sunday-mobile-companion",
+    "version": "3.0.0",
+    "orientation": "portrait",
+    "scheme": "sunday",
+    "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "local.sunday.companion",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Use the camera to scan SUNDAY pairing QR codes."
+      }
+    },
+    "android": {
+      "package": "local.sunday.companion",
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

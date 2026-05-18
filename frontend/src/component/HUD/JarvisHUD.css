@@ -1,0 +1,96 @@
+.jarvis-hud-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; /* Crucial so we can still click Navbar and Terminal */
+  z-index: 1; /* Sits immediately above the background wallpaper but behind standard UI */
+  overflow: hidden;
+}
+
+/* Data Streams */
+.data-stream {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  font-weight: bold;
+  color: hsla(var(--theme-hue), 100%, 70%, 0.6);
+  text-shadow: 0 0 5px hsla(var(--theme-hue), 100%, 50%, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0.8;
+}
+
+.left-stream { left: 40px; text-align: left; }
+.right-stream { right: 40px; text-align: right; }
+
+/* Viewfinder Corners */
+.hud-corner {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  border-color: hsla(var(--theme-hue), 100%, 65%, 0.7);
+  border-style: solid;
+  border-width: 0;
+  box-shadow: 0 0 20px hsla(var(--theme-hue), 100%, 50%, 0.2) inset;
+}
+
+.top-left { top: 40px; left: 40px; border-top-width: 4px; border-left-width: 4px; border-radius: 10px 0 0 0; }
+.top-right { top: 40px; right: 40px; border-top-width: 4px; border-right-width: 4px; border-radius: 0 10px 0 0;}
+.bottom-left { bottom: 40px; left: 40px; border-bottom-width: 4px; border-left-width: 4px; border-radius: 0 0 0 10px;}
+.bottom-right { bottom: 40px; right: 40px; border-bottom-width: 4px; border-right-width: 4px; border-radius: 0 0 10px 0;}
+
+/* Arc Reactors */
+.arc-reactor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: 600px;
+  z-index: 1;
+}
+
+.arc-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid hsla(var(--theme-hue), 100%, 60%, 0.15);
+}
+
+.ring-1 {
+  width: 440px; height: 440px;
+  border-width: 2px;
+  border-style: dashed;
+  animation: spin-clockwise 60s linear infinite;
+  box-shadow: 0 0 20px hsla(var(--theme-hue), 100%, 50%, 0.2);
+}
+
+.ring-2 {
+  width: 540px; height: 540px;
+  border-width: 4px;
+  border-style: dotted;
+  border-color: hsla(var(--theme-hue), 100%, 70%, 0.3);
+  animation: spin-counter 40s linear infinite;
+}
+
+.ring-3 {
+  width: 620px; height: 620px;
+  border-width: 1px;
+  border-left: 3px solid hsla(var(--theme-hue), 100%, 65%, 0.5);
+  border-right: 3px solid hsla(var(--theme-hue), 100%, 65%, 0.5);
+  animation: spin-clockwise 20s ease-in-out infinite alternate;
+}
+
+@keyframes spin-clockwise {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes spin-counter {
+  0% { transform: translate(-50%, -50%) rotate(360deg); }
+  100% { transform: translate(-50%, -50%) rotate(0deg); }
+}

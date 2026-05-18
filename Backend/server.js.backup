@@ -1,0 +1,1618 @@
+const express = require('express');
+const { exec } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const memoryDb = require('./memory/db');
+const actionLogger = require('./logs/actionLogger');
+const toolRegistry = require('./tools/toolRegistry');
+const permissionSystem = require('./core/permissionSystem');
+const backupSystem = require('./core/backupSystem');
+const brainRouter = require('./core/brainRouter');
+const ollamaClient = require('./ollamaClient');
+const appleScriptHelper = require('./tools/macTool');
+const performanceMonitor = require('./core/performanceMonitor');
+const routineExecutor = require('./core/routineExecutor');
+const modelPreloader = require('./core/modelPreloader');
+const agentRoutes = require('./routes/agentRoutes');
+const modelRoutes = require('./routes/modelRoutes');
+
+// Middleware
+const { securityHeaders, csrfProtection, generateCsrfToken } = require('./middleware/security');
+const { authenticate, authorize } = require('./middleware/auth');
+const { validateBody, validateQuery, schemas } = require('./middleware/validation');
+const logger = require('./logs/logger');
+const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerUi = require('swagger-ui-express');
+const cors = require('cors');
+const rateLimit = require('express-rate-limit');
+const promBundle = require('express-prometheus-middleware');
+
+const app = express();
+const PORT = 3001;
+
+memoryDb.initDB();
+
+// Clean old logs on startup (keep last 30 days)
+actionLogger.clearOldLogs(30);
+
+// Clean old backups on startup
+backupSystem.cleanOldBackups();
+
+// Initialize model preloader
+logger.info('[INIT] Initializing model preloader...');
+modelPreloader.initialize().then(result => {
+    if (result.success) {
+        logger.info('[INIT] Model preloader initialized successfully:', result.preloadedModels);
+    } else {
+        logger.error('[INIT] Model preloader initialization failed:', result.error);
+    }
+}).catch(err => {
+    logger.error('[INIT] Model preloader initialization error:', err);
+});
+
+const WORKSPACE_DIR = path.join(os.homedir(), 'Desktop', 'SUNDAY_Workspace');
+if (!fs.existsSync(WORKSPACE_DIR)) {
+    fs.mkdirSync(WORKSPACE_DIR, { recursive: true });
+}
+
+// Swagger configuration
+const swaggerOptions = {
+    definition: {
+        openapi: '3.0.0',
+        info: {
+            title: 'Jarvis OS API',
+            version: '1.0.0',
+            description: 'API for Jarvis OS - Production Ready Backend',
+        },
+        servers: [
+            {
+                url: `http://localhost:${PORT}`,
+                description: 'Development server',
+            },
+        ],
+    },
+    apis: ['./server.js'],
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+
+// Apply middleware
+app.use(securityHeaders);
+app.use(cors({
+    origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    credentials: true,
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Rate limiting
+const limiter = rateLimit({
+    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW) || 60000,
+    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 60,
+    message: { error: 'Too many requests', retryAfter: '1 minute' },
+});
+app.use('/api/', limiter);
+
+// Prometheus metrics
+app.use(promBundle({
+    metricsPath: '/metrics',
+    includeMethod: true,
+    includePath: true,
+}));
+
+// Swagger documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Request logging middleware
+app.use((req, res, next) => {
+    logger.info(`${req.method} ${req.url}`, { ip: req.ip });
+    next();
+});
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+    logger.error('Unhandled error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+});
+
+    // Phase 0: Health Check Endpoint
+    if (req.method === 'GET' && req.url === '/api/health') {
+        const healthStatus = {
+            status: 'healthy',
+            timestamp: new Date().toISOString(),
+            uptime: process.uptime(),
+            memory: process.memoryUsage(),
+            platform: os.platform(),
+            arch: os.arch(),
+            nodeVersion: process.version,
+            backupStats: backupSystem.getBackupStats(),
+            recentActions: actionLogger.getRecentActions(5)
+        };
+        sendResponse(200, healthStatus);
+        return;
+    }
+
+    // Phase 0: Diagnostics Endpoint
+    if (req.method === 'GET' && req.url === '/api/diagnostics') {
+        const diagnostics = {
+            system: {
+                platform: os.platform(),
+                arch: os.arch(),
+                release: os.release(),
+                hostname: os.hostname(),
+                cpus: os.cpus().length,
+                totalMemory: os.totalmem(),
+                freeMemory: os.freemem()
+            },
+            backend: {
+                uptime: process.uptime(),
+                memoryUsage: process.memoryUsage(),
+                nodeVersion: process.version,
+                pid: process.pid
+            },
+            database: {
+                path: path.join(__dirname, 'jarvis_memory.sqlite'),
+                exists: fs.existsSync(path.join(__dirname, 'jarvis_memory.sqlite'))
+            },
+            workspace: {
+                path: WORKSPACE_DIR,
+                exists: fs.existsSync(WORKSPACE_DIR)
+            },
+            backup: backupSystem.getBackupStats(),
+            tools: Object.keys(toolRegistry.getAllTools()).length,
+            pendingConfirmations: permissionSystem.getPendingConfirmations().length
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(diagnostics));
+        return;
+    }
+
+    // Phase 0: Tool Registry Endpoints
+    if (req.method === 'GET' && req.url === '/api/tools') {
+        const tools = toolRegistry.getAllTools();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(tools));
+        return;
+    }
+
+    if (req.method === 'GET' && req.url === '/api/tools/permissions') {
+        const tools = toolRegistry.getToolsByPermissionLevel('dangerous');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(tools));
+        return;
+    }
+
+    // Phase 0: Permission Confirmation Endpoints
+    if (req.method === 'POST' && req.url === '/api/confirmations') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { action, toolName, details } = JSON.parse(body);
+                if (action === 'create') {
+                    const confirmation = permissionSystem.createConfirmationRequest(toolName, details);
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(confirmation));
+                } else if (action === 'approve') {
+                    const result = permissionSystem.approveConfirmation(toolName);
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                } else if (action === 'deny') {
+                    const result = permissionSystem.denyConfirmation(toolName);
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: 'Invalid action' }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/confirmations') {
+        const confirmations = permissionSystem.getPendingConfirmations();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(confirmations));
+        return;
+    }
+
+    // Phase 0.5: Backup System Endpoints
+    if (req.method === 'GET' && req.url === '/api/backups') {
+        const backups = backupSystem.getAllBackups();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(backups));
+        return;
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/backups/file/')) {
+        const filePath = decodeURIComponent(req.url.split('/api/backups/file/')[1]);
+        const backups = backupSystem.getBackupsForFile(filePath);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(backups));
+        return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/backups/restore') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { backupId } = JSON.parse(body);
+                backupSystem.restoreBackup(backupId).then(backup => {
+                    actionLogger.logAction('restore_backup', { backupId }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, backup }));
+                }).catch(err => {
+                    actionLogger.logError(err, { backupId });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    }
+
+    if (req.method === 'DELETE' && req.url.startsWith('/api/backups/')) {
+        const backupId = req.url.split('/api/backups/')[1];
+        backupSystem.deleteBackup(backupId).then(backup => {
+            actionLogger.logAction('delete_backup', { backupId }, 'success');
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, backup }));
+        }).catch(err => {
+            actionLogger.logError(err, { backupId });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/backups/stats') {
+        const stats = backupSystem.getBackupStats();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(stats));
+        return;
+    }
+
+    // Phase 0: Action Logging Endpoint
+    if (req.method === 'GET' && req.url === '/api/logs') {
+        const limit = parseInt(req.url.split('?limit=')[1]) || 50;
+        const actions = actionLogger.getRecentActions(limit);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(actions));
+        return;
+    }
+
+    // Phase 1: Brain Router Endpoints
+    if (req.method === 'POST' && req.url === '/api/brain/route') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { request, context } = JSON.parse(body);
+                if (!request || typeof request !== 'string') {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid request parameter." }));
+                }
+                
+                brainRouter.routeRequest(request, context).then(route => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, route }));
+                }).catch(err => {
+                    actionLogger.logError(err, { request });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                actionLogger.logError(err, { endpoint: '/api/brain/route' });
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/brain/status') {
+        brainRouter.getRouterStatus().then(status => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(status));
+        }).catch(err => {
+            actionLogger.logError(err, { endpoint: '/api/brain/status' });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/brain/detect') {
+        const urlParts = req.url.split('?text=');
+        const text = urlParts[1] ? decodeURIComponent(urlParts[1]) : '';
+        if (!text) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: "Text parameter required." }));
+            return;
+        }
+        
+        const requestType = brainRouter.detectRequestType(text);
+        const language = brainRouter.detectLanguage(text);
+        
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, requestType, language }));
+        return;
+    }
+
+    // Phase 10: Performance Monitoring Endpoints
+    if (req.method === 'GET' && req.url === '/api/performance/stats') {
+        const stats = performanceMonitor.getAllStats();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(stats));
+        return;
+    }
+
+    if (req.method === 'GET' && req.url === '/api/performance/report') {
+        const report = performanceMonitor.getPerformanceReport();
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        res.end(report);
+        return;
+    }
+
+    if (req.method === 'GET' && req.url === '/api/performance/suggestions') {
+        const suggestions = performanceMonitor.getOptimizationSuggestions();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(suggestions));
+        return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/performance/save') {
+        performanceMonitor.saveStatsToFile();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true }));
+    }
+
+    // Phase 2: Ollama Management Endpoints
+    if (req.method === 'GET' && req.url === '/api/ollama/status') {
+        ollamaClient.getSystemStatus().then(status => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(status));
+        }).catch(err => {
+            actionLogger.logError(err, { endpoint: '/api/ollama/status' });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/ollama/models') {
+        ollamaClient.listModels().then(models => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, models }));
+            return;
+        }).catch(err => {
+            actionLogger.logError(err, { endpoint: '/api/ollama/models' });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/ollama/pull') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { modelName } = JSON.parse(body);
+                if (!modelName) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "modelName required." }));
+                }
+                
+                ollamaClient.pullModel(modelName).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                }).catch(err => {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.error || 'Failed to pull model' }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'DELETE' && req.url.startsWith('/api/ollama/models/')) {
+        const modelName = req.url.split('/api/ollama/models/')[1];
+        ollamaClient.deleteModel(modelName).then(result => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify(result));
+        }).catch(err => {
+            actionLogger.logError(err, { modelName });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/ollama/generate') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { model, prompt, options } = JSON.parse(body);
+                if (!model || !prompt) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "model and prompt required." }));
+                }
+                
+                ollamaClient.generateResponse(model, prompt, options).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                }).catch(err => {
+                    actionLogger.logError(err, { model });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.error || 'Generation failed' }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/ollama/chat') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { model, messages, options } = JSON.parse(body);
+                if (!model || !messages || !Array.isArray(messages)) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "model and messages array required." }));
+                }
+                
+                ollamaClient.chatCompletion(model, messages, options).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                }).catch(err => {
+                    actionLogger.logError(err, { model });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.error || 'Chat completion failed' }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/ollama/install-recommended') {
+        ollamaClient.installRecommendedModels().then(results => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, results }));
+        }).catch(err => {
+            actionLogger.logError(err, { endpoint: '/api/ollama/install-recommended' });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    // Phase 4: Enhanced Mac Control with AppleScript
+    if (req.method === 'POST' && req.url === '/api/mac/open-app') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { appName } = JSON.parse(body);
+                if (!appName) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "appName required." }));
+                }
+                
+                appleScriptHelper.openApp(appName).then(result => {
+                    actionLogger.logAction('mac_open_app', { appName }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, result }));
+                }).catch(err => {
+                    actionLogger.logError(err, { appName });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.error || err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/quit-app') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { appName } = JSON.parse(body);
+                if (!appName) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "appName required." }));
+                }
+                
+                // Phase 0: Check permission for quit app
+                const permission = toolRegistry.checkPermission('close_app', false);
+                if (permission.requiresConfirmation) {
+                    const confirmation = permissionSystem.createConfirmationRequest('close_app', { appName });
+                    res.writeHead(403, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ 
+                        error: "Quit app requires confirmation.",
+                        requiresConfirmation: true,
+                        confirmation 
+                    }));
+                }
+                
+                appleScriptHelper.quitApp(appName).then(result => {
+                    actionLogger.logAction('mac_quit_app', { appName }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, result }));
+                }).catch(err => {
+                    actionLogger.logError(err, { appName });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.error || err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/mac/running-apps') {
+        appleScriptHelper.getRunningApps().then(apps => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, apps }));
+            return;
+        }).catch(err => {
+            actionLogger.logError(err, { endpoint: '/api/mac/running-apps' });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/clipboard') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { action, text } = JSON.parse(body);
+                
+                if (action === 'get') {
+                    appleScriptHelper.getClipboard().then(clipboard => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true, clipboard }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else if (action === 'set') {
+                    if (!text) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "text required for set action." }));
+                    }
+                    appleScriptHelper.setClipboard(text).then(result => {
+                        actionLogger.logAction('mac_clipboard_set', { textLength: text.length }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid action. Use 'get' or 'set'." }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/notification') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { title, message } = JSON.parse(body);
+                if (!title || !message) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "title and message required." }));
+                }
+                
+                appleScriptHelper.sendNotification(title, message).then(result => {
+                    actionLogger.logAction('mac_notification', { title, messageLength: message.length }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true }));
+                }).catch(err => {
+                    actionLogger.logError(err, { title });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/screenshot') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { filePath } = JSON.parse(body);
+                const targetPath = filePath || path.join(os.homedir(), 'Desktop', `sunday_screenshot_${Date.now()}.png`);
+                
+                appleScriptHelper.takeScreenshot(targetPath).then(result => {
+                    actionLogger.logAction('mac_screenshot', { filePath: targetPath }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, filePath: targetPath }));
+                }).catch(err => {
+                    actionLogger.logError(err, { filePath: targetPath });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/volume') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { action, level } = JSON.parse(body);
+                
+                if (action === 'get') {
+                    appleScriptHelper.getVolume().then(volume => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true, volume }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else if (action === 'set') {
+                    if (level === undefined || level < 0 || level > 100) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "level must be between 0 and 100." }));
+                    }
+                    appleScriptHelper.setVolume(level).then(result => {
+                        actionLogger.logAction('mac_volume_set', { level }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action, level });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid action. Use 'get' or 'set'." }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/vscode') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { action, path: targetPath } = JSON.parse(body);
+                
+                if (action === 'open' && targetPath) {
+                    appleScriptHelper.openVSCode(targetPath).then(result => {
+                        actionLogger.logAction('mac_vscode_open', { path: targetPath }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action, path: targetPath });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else if (action === 'open-project' && targetPath) {
+                    appleScriptHelper.openVSCodeProject(targetPath).then(result => {
+                        actionLogger.logAction('mac_vscode_project', { path: targetPath }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        actionLogger.logError(err, { action, path: targetPath });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid action or missing path." }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/browser') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { browser, url } = JSON.parse(body);
+                if (!browser || !url) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "browser and url required." }));
+                }
+                
+                let promise;
+                if (browser.toLowerCase() === 'safari') {
+                    promise = appleScriptHelper.openSafariURL(url);
+                } else if (browser.toLowerCase() === 'chrome') {
+                    promise = appleScriptHelper.openChromeURL(url);
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Unsupported browser. Use 'safari' or 'chrome'." }));
+                }
+                
+                promise.then(result => {
+                    actionLogger.logAction('mac_browser_open', { browser, url }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true }));
+                }).catch(err => {
+                    actionLogger.logError(err, { browser, url });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/safari/close-tab') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { urlPattern } = JSON.parse(body);
+                
+                appleScriptHelper.closeSafariTab(urlPattern || null).then(result => {
+                    actionLogger.logAction('mac_safari_close_tab', { urlPattern }, 'success');
+                    if (!res.headersSent) {
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }
+                }).catch(err => {
+                    actionLogger.logError(err, { urlPattern });
+                    if (!res.headersSent) {
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    }
+                });
+            } catch (err) {
+                if (!res.headersSent) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+                }
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/mac/safari/close-all-tabs') {
+        appleScriptHelper.closeAllSafariTabs().then(result => {
+            actionLogger.logAction('mac_safari_close_all', {}, 'success');
+            if (!res.headersSent) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: true }));
+            }
+        }).catch(err => {
+            actionLogger.logError(err, {});
+            if (!res.headersSent) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/mac/safari/tabs') {
+        appleScriptHelper.getSafariTabs().then(tabs => {
+            if (!res.headersSent) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: true, tabs }));
+            }
+        }).catch(err => {
+            actionLogger.logError(err, {});
+            if (!res.headersSent) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/execute') {
+        // Phase 10: Start performance timer for terminal operations
+        const perfTimer = performanceMonitor.startTimer('coding');
+        
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body);
+                const command = payload.command;
+
+                if (!command || typeof command !== 'string') {
+                    performanceMonitor.endTimer(perfTimer, { success: false });
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid payload format." }));
+                }
+
+                // Phase 0: Check for dangerous operations
+                if (permissionSystem.isDangerousOperation(command)) {
+                    performanceMonitor.endTimer(perfTimer, { success: false, reason: 'dangerous' });
+                    const confirmation = permissionSystem.createConfirmationRequest('run_terminal', { command });
+                    actionLogger.logAction('execute_command_blocked', { command, reason: 'Dangerous operation detected' }, 'blocked');
+                    res.writeHead(403, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ 
+                        error: "Dangerous operation detected. Requires confirmation.",
+                        requiresConfirmation: true,
+                        confirmation 
+                    }));
+                }
+
+                // Phase 0: Log action
+                actionLogger.logAction('execute_command', { command }, 'pending');
+
+                console.log(`[EXECUTING SYSTEM SCRIPT] ${command}`);
+                exec(command, (error, stdout, stderr) => {
+                    // Phase 10: End performance timer
+                    const metric = performanceMonitor.endTimer(perfTimer, { success: !error });
+                    performanceMonitor.logSlowOperation(metric);
+                    
+                    if (error) {
+                        console.error(`[EXEC ERROR] ${error.message}`);
+                        actionLogger.logError(error, { command });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: error.message }));
+                    }
+                    actionLogger.logAction('execute_command', { command }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, stdout, stderr }));
+                });
+
+            } catch (err) {
+                performanceMonitor.endTimer(perfTimer, { success: false });
+                actionLogger.logError(err, { endpoint: '/api/execute' });
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    } else if (req.method === 'POST' && req.url === '/api/files') {
+        // Phase 10: Start performance timer for file operations
+        const perfTimer = performanceMonitor.startTimer('file_ops');
+        
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body);
+                const { action, keyword, content, filePath } = payload;
+                
+                if (!keyword && !filePath) {
+                    performanceMonitor.endTimer(perfTimer, { success: false });
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid keyword or filePath parameter." }));
+                }
+
+                // Phase 0: Log file action
+                actionLogger.logAction('file_operation', { action, keyword, filePath }, 'pending');
+
+                if (action === 'open') {
+                    // Use Spotlight natively to locate generic files
+                    const findCmd = `mdfind -name "${keyword}" | head -n 1`;
+                    exec(findCmd, (err, stdout) => {
+                        const pathMatch = stdout.trim();
+                        if (!pathMatch) {
+                            performanceMonitor.endTimer(perfTimer, { success: false });
+                            actionLogger.logAction('file_operation', { action, keyword }, 'failed');
+                            res.writeHead(404, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ error: `File not found.` }));
+                        }
+                        exec(`open "${pathMatch}"`, (errOp) => {
+                            if (errOp) {
+                                performanceMonitor.endTimer(perfTimer, { success: false });
+                                actionLogger.logError(errOp, { action, keyword });
+                                res.writeHead(500, { 'Content-Type': 'application/json' });
+                                return res.end(JSON.stringify({ error: "Failed to open file." }));
+                            }
+                            performanceMonitor.endTimer(perfTimer, { success: true });
+                            actionLogger.logAction('file_operation', { action, keyword, openedPath: pathMatch }, 'success');
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: true, openedPath: pathMatch }));
+                        });
+                    });
+                } else if (action === 'open_folder') {
+                    // Use Spotlight natively but filter strictly for macOS Directories globally (across the entire Mac hard drive)
+                    const findCmd = `mdfind 'kMDItemContentType == "public.folder" && kMDItemFSName == "*${keyword}*"c' | head -n 1`;
+                    exec(findCmd, (err, stdout) => {
+                        const pathMatch = stdout.trim();
+                        if (!pathMatch) {
+                            performanceMonitor.endTimer(perfTimer, { success: false });
+                            actionLogger.logAction('file_operation', { action, keyword }, 'failed');
+                            res.writeHead(404, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ error: `Folder not found.` }));
+                        }
+                        exec(`open "${pathMatch}"`, (errOp) => {
+                            if (errOp) {
+                                performanceMonitor.endTimer(perfTimer, { success: false });
+                                actionLogger.logError(errOp, { action, keyword });
+                                res.writeHead(500, { 'Content-Type': 'application/json' });
+                                return res.end(JSON.stringify({ error: "Failed to open folder." }));
+                            }
+                            performanceMonitor.endTimer(perfTimer, { success: true });
+                            actionLogger.logAction('file_operation', { action, keyword, openedPath: pathMatch }, 'success');
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: true, openedPath: pathMatch }));
+                        });
+                    });
+                } else if (action === 'close') {
+                    // AppleScript cannot resolve variables dynamically for 'tell application', so Node.js must compile the literal script natively.
+                    exec(`osascript -e 'tell application "System Events" to get name of every application process whose visible is true'`, (err, stdout) => {
+                        if (err) {
+                            performanceMonitor.endTimer(perfTimer, { success: false });
+                            actionLogger.logError(err, { action, keyword });
+                            res.writeHead(500, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ error: "Failed to list apps for Omni-Closer." }));
+                        }
+
+                        const apps = stdout.trim().split(', ');
+                        let combinedScript = '';
+                        apps.forEach(app => {
+                            combinedScript += `
+try
+    tell application "${app}"
+        close (every window whose name contains "${keyword}")
+    end tell
+end try\n`;
+                        });
+
+                        const cmd = `osascript << 'EOF'\n${combinedScript}\nEOF`;
+                        exec(cmd, (err) => {
+                            if (err) {
+                                performanceMonitor.endTimer(perfTimer, { success: false });
+                                actionLogger.logError(err, { action, keyword });
+                                res.writeHead(500, { 'Content-Type': 'application/json' });
+                                return res.end(JSON.stringify({ error: "Failed to natively close file matching keyword." }));
+                            }
+                            performanceMonitor.endTimer(perfTimer, { success: true });
+                            actionLogger.logAction('file_operation', { action, keyword }, 'success');
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: true }));
+                        });
+                    });
+                } else if (action === 'create_folder') {
+                    const targetPath = path.join(WORKSPACE_DIR, keyword);
+                    if (!fs.existsSync(targetPath)) {
+                        fs.mkdirSync(targetPath, { recursive: true });
+                    }
+                    performanceMonitor.endTimer(perfTimer, { success: true });
+                    actionLogger.logAction('file_operation', { action, keyword, createdPath: targetPath }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, createdPath: targetPath }));
+                } else if (action === 'create_note') {
+                    if (!content || typeof content !== 'string') {
+                        performanceMonitor.endTimer(perfTimer, { success: false });
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "Invalid content payload for creating note." }));
+                    }
+                    let filename = keyword;
+                    // Auto-append .md if the LLM hallucinated without a file string extension natively
+                    if (!path.extname(filename)) filename += '.md';
+
+                    const targetPath = path.join(WORKSPACE_DIR, filename);
+                    
+                    // Phase 0.5: Backup if file already exists
+                    if (fs.existsSync(targetPath)) {
+                        backupSystem.backupBeforeEdit(targetPath).then(() => {
+                            fs.writeFileSync(targetPath, content, 'utf8');
+                            performanceMonitor.endTimer(perfTimer, { success: true });
+                            actionLogger.logAction('file_operation', { action, keyword, createdPath: targetPath, backedUp: true }, 'success');
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: true, createdPath: targetPath, backedUp: true }));
+                        }).catch(err => {
+                            console.error('[BACKUP] Failed to backup before edit:', err.message);
+                            // Continue anyway
+                            fs.writeFileSync(targetPath, content, 'utf8');
+                            performanceMonitor.endTimer(perfTimer, { success: true });
+                            actionLogger.logAction('file_operation', { action, keyword, createdPath: targetPath, backedUp: false }, 'success');
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: true, createdPath: targetPath, backedUp: false }));
+                        });
+                    } else {
+                        fs.writeFileSync(targetPath, content, 'utf8');
+                        performanceMonitor.endTimer(perfTimer, { success: true });
+                        actionLogger.logAction('file_operation', { action, keyword, createdPath: targetPath }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true, createdPath: targetPath }));
+                    }
+                } else if (action === 'edit_file') {
+                    if (!filePath || !content) {
+                        performanceMonitor.endTimer(perfTimer, { success: false });
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "filePath and content required for edit." }));
+                    }
+                    
+                    // Phase 0.5: Always backup before edit
+                    backupSystem.backupBeforeEdit(filePath).then(() => {
+                        fs.writeFileSync(filePath, content, 'utf8');
+                        performanceMonitor.endTimer(perfTimer, { success: true });
+                        actionLogger.logAction('file_operation', { action, filePath, backedUp: true }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true, filePath, backedUp: true }));
+                    }).catch(err => {
+                        performanceMonitor.endTimer(perfTimer, { success: false });
+                        actionLogger.logError(err, { action, filePath });
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "Failed to backup before edit" }));
+                    });
+                } else if (action === 'delete_note') {
+                    let filename = keyword;
+                    if (!path.extname(filename)) filename += '.md';
+                    const targetPath = path.join(WORKSPACE_DIR, filename);
+                    
+                    // Phase 0: Check permission for delete
+                    const permission = toolRegistry.checkPermission('delete_note', false);
+                    if (permission.requiresConfirmation) {
+                        performanceMonitor.endTimer(perfTimer, { success: false, reason: 'confirmation_required' });
+                        const confirmation = permissionSystem.createConfirmationRequest('delete_note', { filePath: targetPath });
+                        res.writeHead(403, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ 
+                            error: "Delete requires confirmation.",
+                            requiresConfirmation: true,
+                            confirmation 
+                        }));
+                    }
+                    
+                    if (fs.existsSync(targetPath)) {
+                        // Phase 0.5: Backup before delete
+                        backupSystem.backupBeforeEdit(targetPath).then(() => {
+                            exec(`mv "${targetPath}" ~/.Trash/`, (errOp) => {
+                                if (errOp) {
+                                    performanceMonitor.endTimer(perfTimer, { success: false });
+                                    actionLogger.logError(errOp, { action, targetPath });
+                                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                                    return res.end(JSON.stringify({ error: "Failed to move file to trash." }));
+                                }
+                                performanceMonitor.endTimer(perfTimer, { success: true });
+                                actionLogger.logAction('file_operation', { action, targetPath, backedUp: true }, 'success');
+                                res.writeHead(200, { 'Content-Type': 'application/json' });
+                                return res.end(JSON.stringify({ success: true, deletedPath: targetPath, backedUp: true }));
+                            });
+                        }).catch(err => {
+                            performanceMonitor.endTimer(perfTimer, { success: false });
+                            actionLogger.logError(err, { action, targetPath });
+                            res.writeHead(500, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ error: "Failed to backup before delete" }));
+                        });
+                        return;
+                    } else {
+                        performanceMonitor.endTimer(perfTimer, { success: false });
+                        actionLogger.logAction('file_operation', { action, targetPath }, 'failed');
+                        res.writeHead(404, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: "File not found." }));
+                    }
+                } else {
+                    performanceMonitor.endTimer(perfTimer, { success: false });
+                    actionLogger.logAction('file_operation', { action }, 'failed');
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid action payload." }));
+                }
+            } catch (err) {
+                performanceMonitor.endTimer(perfTimer, { success: false });
+                actionLogger.logError(err, { endpoint: '/api/files' });
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    } else if (req.method === 'GET' && req.url === '/api/notes') {
+        try {
+            const files = fs.readdirSync(WORKSPACE_DIR);
+            const notes = files
+                .filter(file => file.endsWith('.md') || file.endsWith('.txt'))
+                .map(file => {
+                    const content = fs.readFileSync(path.join(WORKSPACE_DIR, file), 'utf8');
+                    return { title: file, content };
+                });
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, notes }));
+            return;
+        } catch (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        }
+    } else if (req.method === 'POST' && req.url === '/api/memory/entry') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { content, category, importance, tags } = JSON.parse(body);
+                if (!content) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "content required" }));
+                }
+                
+                memoryDb.addMemoryEntry(content, category || 'general', importance || 50, tags || []).then(result => {
+                    actionLogger.logAction('memory_add', { content, category }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, result }));
+                }).catch(err => {
+                    actionLogger.logError(err, { content });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/memory/entries')) {
+        const urlParts = req.url.split('?');
+        let category = null;
+        let limit = 50;
+        
+        if (urlParts.length > 1) {
+            const params = new URLSearchParams(urlParts[1]);
+            category = params.get('category');
+            limit = parseInt(params.get('limit')) || 50;
+        }
+        
+        memoryDb.getMemoryEntries(category, limit).then(entries => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, entries }));
+            return;
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/memory/search')) {
+        const urlParts = req.url.split('?');
+        if (urlParts.length < 2) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: "keyword parameter required" }));
+        }
+        
+        const params = new URLSearchParams(urlParts[1]);
+        const keyword = params.get('keyword');
+        const limit = parseInt(params.get('limit')) || 20;
+        
+        if (!keyword) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: "keyword parameter required" }));
+        }
+        
+        memoryDb.searchMemoryByKeyword(keyword, limit).then(entries => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, entries }));
+            return;
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/memory/tags')) {
+        const urlParts = req.url.split('?');
+        if (urlParts.length < 2) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: "tags parameter required" }));
+        }
+        
+        const params = new URLSearchParams(urlParts[1]);
+        const tags = params.get('tags')?.split(',') || [];
+        const limit = parseInt(params.get('limit')) || 20;
+        
+        if (tags.length === 0) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: "tags parameter required" }));
+        }
+        
+        memoryDb.getMemoryByTags(tags, limit).then(entries => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, entries }));
+            return;
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'DELETE' && req.url.startsWith('/api/memory/entry/')) {
+        const memoryId = req.url.split('/api/memory/entry/')[1];
+        memoryDb.deleteMemoryEntry(memoryId).then(result => {
+            actionLogger.logAction('memory_delete', { memoryId }, 'success');
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, result }));
+        }).catch(err => {
+            actionLogger.logError(err, { memoryId });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'PUT' && req.url.startsWith('/api/memory/entry/')) {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const memoryId = req.url.split('/api/memory/entry/')[1];
+                const { importance } = JSON.parse(body);
+                
+                if (importance === undefined) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "importance required" }));
+                }
+                
+                memoryDb.updateMemoryImportance(memoryId, importance).then(result => {
+                    actionLogger.logAction('memory_update', { memoryId, importance }, 'success');
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, result }));
+                }).catch(err => {
+                    actionLogger.logError(err, { memoryId });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url === '/api/memory/stats') {
+        memoryDb.getMemoryStats().then(stats => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, stats }));
+            return;
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    }
+
+    if (req.method === 'POST' && req.url === '/api/memory/conversation') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { role, content } = JSON.parse(body);
+                if (!role || !content) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "role and content required" }));
+                }
+                
+                memoryDb.addConversationEntry(role, content).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, result }));
+                }).catch(err => {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/memory/conversations')) {
+        const urlParts = req.url.split('?');
+        let limit = 10;
+        
+        if (urlParts.length > 1) {
+            const params = new URLSearchParams(urlParts[1]);
+            limit = parseInt(params.get('limit')) || 10;
+        }
+        
+        memoryDb.getRecentConversations(limit).then(conversations => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, conversations }));
+            return;
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+        return;
+    }
+
+    if (req.method === 'GET' && req.url === '/api/memory') {
+        memoryDb.getMemory().then(memory => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, memory }));
+        }).catch(err => {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message }));
+        });
+        return;
+    } else if (req.method === 'POST' && req.url === '/api/memory') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body);
+                if (payload.fact) {
+                    memoryDb.addFact(payload.fact).then(() => {
+                        actionLogger.logAction('memory_fact_add', { fact: payload.fact }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else if (payload.routine) {
+                    memoryDb.addRoutine(payload.name, payload.routine).then(() => {
+                        actionLogger.logAction('memory_routine_add', { name: payload.name }, 'success');
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: true }));
+                    }).catch(err => {
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ error: err.message }));
+                    });
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "Invalid payload format." }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    // Phase 14: Routine/Macro System Endpoints
+    } else if (req.method === 'POST' && req.url === '/api/routine/execute') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { routineName, parameters } = JSON.parse(body);
+                if (!routineName) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "routineName required" }));
+                }
+                
+                routineExecutor.executeRoutine(routineName, parameters || {}).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                }).catch(err => {
+                    actionLogger.logError(err, { routineName });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    } else if (req.method === 'POST' && req.url === '/api/routine/save') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { name, steps } = JSON.parse(body);
+                if (!name || !steps) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: "name and steps required" }));
+                }
+                
+                routineExecutor.saveRoutine(name, steps).then(result => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify(result));
+                }).catch(err => {
+                    actionLogger.logError(err, { name });
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: err.message }));
+                });
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: "Invalid JSON parsing." }));
+            }
+        });
+    } else if (req.method === 'GET' && req.url === '/api/routine/list') {
+        routineExecutor.getRoutines().then(routines => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, routines }));
+        }).catch(err => {
+            actionLogger.logError(err, {});
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    } else if (req.method === 'DELETE' && req.url.startsWith('/api/routine/')) {
+        const routineName = req.url.split('/api/routine/')[1];
+        routineExecutor.deleteRoutine(routineName).then(result => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify(result));
+        }).catch(err => {
+            actionLogger.logError(err, { routineName });
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    } else if (req.method === 'GET' && req.url === '/api/routine/predefined') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true, routines: Object.keys(routineExecutor.PREDEFINED_ROUTINES) }));
+    } else if (req.method === 'POST' && req.url === '/api/routine/initialize') {
+        routineExecutor.initializePredefinedRoutines().then(() => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, message: "Predefined routines initialized" }));
+        }).catch(err => {
+            actionLogger.logError(err, {});
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: err.message }));
+        });
+    } else if (req.method === 'POST' && req.url === '/api/memory') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { action, payload } = JSON.parse(body);
+                if (action === 'addFact') {
+                    memoryDb.addFact(payload.fact).then(() => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true }));
+                    });
+                } else if (action === 'addRoutine') {
+                    memoryDb.addRoutine(payload.name, payload.sequence).then(() => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true }));
+                    });
+                } else if (action === 'trackApp') {
+                    memoryDb.trackApp(payload.appName).then(() => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true }));
+                    });
+                } else if (action === 'addRecentTask') {
+                    memoryDb.addRecentTask(payload.description).then(() => {
+                        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true }));
+                    });
+                } else {
+                    res.writeHead(400, { 'Content-Type': 'application/json' }); 
+                    res.end(JSON.stringify({ error: "Invalid memory action" }));
+                }
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' }); 
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    } else if (req.method === 'GET' && req.url === '/api/config') {
+        const configPath = path.join(__dirname, 'config.json');
+        if (fs.existsSync(configPath)) {
+            const config = fs.readFileSync(configPath, 'utf8');
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(config);
+        } else {
+            res.writeHead(404); res.end();
+        }
+    } else if (req.method === 'POST' && req.url === '/api/chat') {
+        // Ollama-based chat endpoint
+        const perfTimer = performanceMonitor.startTimer('chat');
+
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', async () => {
+            try {
+                const { messages, prompt, model } = JSON.parse(body);
+
+                // Get the best model for the task if not specified
+                let selectedModel = model;
+                if (!selectedModel) {
+                    const textToAnalyze = prompt || (messages && messages[messages.length - 1]?.content) || '';
+                    const route = await brainRouter.routeRequest(textToAnalyze);
+                    selectedModel = route.model;
+                }
+
+                // Use Ollama for generation
+                let result;
+                if (messages) {
+                    result = await ollamaClient.chatCompletion(selectedModel, messages);
+                } else if (prompt) {
+                    result = await ollamaClient.generateResponse(selectedModel, prompt);
+                } else {
+                    throw new Error('Either messages or prompt is required');
+                }
+
+                const metric = performanceMonitor.endTimer(perfTimer, { success: result.success });
+                performanceMonitor.logSlowOperation(metric);
+
+                if (result.success) {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({
+                        success: true,
+                        reply: result.response,
+                        model: selectedModel,
+                        performance: {
+                            duration: metric.duration,
+                            withinTarget: metric.withinTarget
+                        }
+                    }));
+                } else {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ error: result.error || 'Ollama generation failed' }));
+                }
+            } catch (err) {
+                performanceMonitor.endTimer(perfTimer, { success: false });
+                actionLogger.logError(err, { endpoint: '/api/chat' });
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+    }
+
+    // New Agent Routes
+    if (req.method === 'POST' && req.url === '/api/agent') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            req.body = JSON.parse(body);
+            return agentRoutes.handleAgentRequest(req, res);
+        });
+        return;
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/agent/')) {
+        const agent = req.url.split('/').pop();
+        req.params = { agent };
+        return agentRoutes.handleAgentStatus(req, res);
+    }
+
+    // New Model Routes
+    if (req.method === 'GET' && req.url === '/api/models/status') {
+        return modelRoutes.handleModelStatus(req, res);
+    }
+
+    if (req.method === 'GET' && req.url === '/api/models') {
+        return modelRoutes.handleListModels(req, res);
+    }
+
+    if (req.method === 'POST' && req.url === '/api/models/pull') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            req.body = JSON.parse(body);
+            return modelRoutes.handlePullModel(req, res);
+        });
+        return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/models/delete') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            req.body = JSON.parse(body);
+            return modelRoutes.handleDeleteModel(req, res);
+        });
+        return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/models/preload') {
+        return modelRoutes.handlePreloadModels(req, res);
+    }
+
+    else {
+        res.writeHead(404);
+        res.end();
+    }
+});
+
+server.listen(PORT, () => {
+    console.log(`Jarvis OS Execution Backend running natively on http://localhost:${PORT}`);
+});

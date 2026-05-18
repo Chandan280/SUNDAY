@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="/mobile/manifest.webmanifest">
+  <title>SUNDAY Mobile Console</title>
+  <style>
+    :root {
+      --bg: #000;
+      --panel: #070707;
+      --panel-2: #101010;
+      --line: rgba(255,255,255,0.13);
+      --line-2: rgba(255,255,255,0.22);
+      --ink: #f6f6f6;
+      --muted: #858585;
+      --soft: #cfcfcf;
+      --danger: #ff5b52;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: #000;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    button, input, textarea { font: inherit; }
+    button {
+      min-height: 42px;
+      border: 1px solid #fff;
+      border-radius: 8px;
+      background: #fff;
+      color: #050505;
+      font-weight: 800;
+      padding: 0 14px;
+    }
+    button.secondary { background: #101010; color: #eee; border-color: var(--line-2); }
+    button.danger { background: rgba(255,91,82,0.12); color: var(--danger); border-color: rgba(255,91,82,0.38); }
+    button.icon { width: 42px; padding: 0; display: grid; place-items: center; }
+    button:disabled { opacity: 0.45; }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #030303;
+      color: #fff;
+      padding: 13px;
+      outline: none;
+    }
+    textarea {
+      min-height: 44px;
+      max-height: 118px;
+      resize: none;
+      line-height: 1.35;
+    }
+
+    .app {
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(255,255,255,0.12), transparent 30%),
+        linear-gradient(180deg, #080808 0%, #000 46%);
+    }
+
+    .hidden { display: none !important; }
+
+    .boot, .pair {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: #000;
+    }
+    .bootBox, .pairBox {
+      width: min(460px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+    .brand {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      margin: 0;
+    }
+    .sub {
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.45;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(8,8,8,0.94);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .error { color: var(--danger); font-size: 13px; line-height: 1.45; }
+
+    .topbar {
+      padding: max(12px, env(safe-area-inset-top)) 12px 10px;
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(16px);
+    }
+    .title { min-width: 0; text-align: center; }
+    .title strong {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: 14px;
+    }
+    .title span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .orbBar {
+      padding: 14px 16px 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.82);
+      display: grid;
+      place-items: center;
+      background: #090909;
+      animation: pulse 2.4s ease-in-out infinite;
+      flex: 0 0 auto;
+    }
+    .orb::after {
+      content: "";
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 28px rgba(255,255,255,0.46);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .liveText { min-width: 0; }
+    .liveText h1 {
+      margin: 0 0 2px;
+      font-size: 24px;
+      letter-spacing: 0.12em;
+    }
+    .liveText p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      padding: 0 16px 9px;
+      overflow-x: auto;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #070707;
+      color: #ddd;
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+      padding: 9px 10px;
+    }
+
+    .messages {
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty {
+      color: #6f6f6f;
+      text-align: center;
+      margin: 36px 20px;
+      line-height: 1.5;
+    }
+    .msg {
+      max-width: 88%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #060606;
+      align-self: flex-start;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #f4f4f4;
+      color: #050505;
+      border-color: #f4f4f4;
+    }
+    .msg .role {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .msg.user .role { color: #555; }
+    .msg .body {
+      white-space: pre-wrap;
+      line-height: 1.42;
+      font-size: 14px;
+    }
+
+    .composer {
+      padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: 1fr 42px;
+      gap: 8px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: #000;
+    }
+
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0,0,0,0.62);
+      display: flex;
+    }
+    .drawerPanel {
+      width: min(390px, 86vw);
+      height: 100%;
+      overflow-y: auto;
+      background: #050505;
+      border-right: 1px solid var(--line);
+      padding: max(18px, env(safe-area-inset-top)) 14px 18px;
+      display: grid;
+      align-content: start;
+      gap: 10px;
+    }
+    .drawer.right { justify-content: flex-end; }
+    .drawer.right .drawerPanel {
+      border-right: none;
+      border-left: 1px solid var(--line);
+    }
+    .drawerHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .drawerHead h2 { margin: 0; font-size: 20px; }
+    .thread, .op {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #090909;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .thread.active {
+      background: #f4f4f4;
+      color: #050505;
+      border-color: #f4f4f4;
+    }
+    .threadTitle {
+      font-weight: 850;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .threadMeta, .opMeta {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .thread.active .threadMeta { color: #4c4c4c; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .grow { flex: 1; }
+
+    .toast {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      z-index: 20;
+      border: 1px solid rgba(255,91,82,0.42);
+      border-radius: 8px;
+      padding: 12px;
+      background: #180908;
+      color: #ffd6d3;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <section id="boot" class="boot">
+    <div class="bootBox">
+      <h1 class="brand">SUNDAY</h1>
+      <p class="sub">Opening mobile console</p>
+      <div class="panel">
+        <p class="hint">Direct browser mode. No Expo Go, no remote update download.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pair" class="pair hidden">
+    <div class="pairBox">
+      <div>
+        <h1 class="brand">SUNDAY</h1>
+        <p class="sub">Mobile command link</p>
+      </div>
+      <div class="panel">
+        <label class="label" for="pairCode">Pairing Code</label>
+        <input id="pairCode" value="2126" inputmode="numeric" autocomplete="one-time-code">
+        <label class="label" for="deviceName">Device</label>
+        <input id="deviceName" autocomplete="off">
+        <button id="pairBtn">Pair Phone</button>
+        <p class="hint">Open this page from the SUNDAY backend URL on your phone. Permanent pairing code is 2126.</p>
+        <div id="pairError" class="error hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <main id="app" class="app hidden">
+    <header class="topbar">
+      <button id="threadsBtn" class="secondary icon" aria-label="Threads">☰</button>
+      <div class="title">
+        <strong id="chatTitle">SUNDAY</strong>
+        <span id="conn">Starting</span>
+      </div>
+      <button id="opsBtn" class="secondary icon" aria-label="Live Ops">⌁</button>
+    </header>
+
+    <section class="orbBar">
+      <div class="orb"></div>
+      <div class="liveText">
+        <h1>SUNDAY</h1>
+        <p id="liveLine">Standing by for your next command.</p>
+      </div>
+    </section>
+
+    <section id="suggestions" class="chips"></section>
+    <section id="messages" class="messages"></section>
+
+    <form id="composer" class="composer">
+      <textarea id="input" rows="1" placeholder="Command SUNDAY..."></textarea>
+      <button id="sendBtn" class="icon" aria-label="Send">↑</button>
+    </form>
+  </main>
+
+  <section id="threadsDrawer" class="drawer hidden">
+    <div class="drawerPanel">
+      <div class="drawerHead">
+        <h2>Threads</h2>
+        <button id="newChatBtn" class="secondary icon" aria-label="New">＋</button>
+      </div>
+      <div id="threads"></div>
+    </div>
+  </section>
+
+  <section id="opsDrawer" class="drawer right hidden">
+    <div class="drawerPanel">
+      <div class="drawerHead">
+        <h2>Live Ops</h2>
+        <button id="closeOpsBtn" class="secondary icon" aria-label="Close">×</button>
+      </div>
+      <div class="row">
+        <button id="stopBtn" class="danger">Stop</button>
+        <button id="refreshBtn" class="secondary">Refresh</button>
+        <button id="logoutBtn" class="danger">Unpair</button>
+      </div>
+      <div class="panel">
+        <div class="label">Agents</div>
+        <div class="row">
+          <span class="chip">NOVA</span>
+          <span class="chip">REX</span>
+          <span class="chip">DEX</span>
+          <span class="chip">MILO</span>
+          <span class="chip">ATLAS</span>
+          <span class="chip">PRISM</span>
+        </div>
+      </div>
+      <div id="ops"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const SESSION_KEY = 'sunday.mobile.web.session.v2';
+    const state = {
+      session: null,
+      chats: [],
+      activeChatId: null,
+      messagesByChat: {},
+      events: [],
+      suggestions: [],
+      tasks: [],
+      approvals: [],
+      outputs: [],
+      latestSequence: 0,
+      socket: null,
+      connecting: false
+    };
+
+    function sameOriginWs() {
+      return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/mobile/live`;
+    }
+
+    function authHeader() {
+      if (!state.session) return {};
+      return { Authorization: `Bearer ${state.session.deviceId}:${state.session.token}` };
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        method: options.method || 'GET',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...authHeader(),
+          ...(options.headers || {})
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      const data = await response.json().catch(() => ({ success: false, error: `HTTP ${response.status}` }));
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function saveSession() {
+      if (state.session) localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
+      else localStorage.removeItem(SESSION_KEY);
+    }
+
+    function show(view) {
+      $('boot').classList.toggle('hidden', view !== 'boot');
+      $('pair').classList.toggle('hidden', view !== 'pair');
+      $('app').classList.toggle('hidden', view !== 'app');
+    }
+
+    function toast(message) {
+      $('toast').textContent = message;
+      $('toast').classList.remove('hidden');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => $('toast').classList.add('hidden'), 4200);
+    }
+
+    function short(text, limit = 80) {
+      const value = String(text || '').replace(/\s+/g, ' ').trim();
+      return value.length > limit ? `${value.slice(0, limit - 3)}...` : value;
+    }
+
+    function sortChats(chats) {
+      return [...chats].sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        return String(b.lastMessageAt || b.updatedAt || '').localeCompare(String(a.lastMessageAt || a.updatedAt || ''));
+      });
+    }
+
+    function activeChat() {
+      return state.chats.find((chat) => chat.chatId === state.activeChatId) || state.chats[0] || null;
+    }
+
+    function setConnection(label) {
+      $('conn').textContent = label;
+    }
+
+    function renderMessages() {
+      const chat = activeChat();
+      $('chatTitle').textContent = chat?.title || 'SUNDAY';
+      const messages = state.messagesByChat[chat?.chatId] || [];
+      $('messages').innerHTML = messages.length ? '' : '<div class="empty">SUNDAY is awake. Send the first command.</div>';
+      messages.forEach((message) => {
+        const node = document.createElement('article');
+        node.className = `msg ${message.role === 'user' ? 'user' : ''}`;
+        node.innerHTML = `<div class="role">${message.role || 'assistant'}</div><div class="body"></div>`;
+        node.querySelector('.body').textContent = message.content || '';
+        $('messages').appendChild(node);
+      });
+      $('messages').scrollTop = $('messages').scrollHeight;
+    }
+
+    function renderSuggestions() {
+      $('suggestions').innerHTML = '';
+      (state.suggestions || []).slice(0, 5).forEach((suggestion) => {
+        const button = document.createElement('button');
+        button.className = 'chip';
+        button.type = 'button';
+        button.textContent = suggestion.label || suggestion.command;
+        button.onclick = () => sendMessage(suggestion.command || suggestion.label);
+        $('suggestions').appendChild(button);
+      });
+    }
+
+    function renderThreads() {
+      $('threads').innerHTML = '';
+      state.chats.forEach((chat) => {
+        const node = document.createElement('div');
+        node.className = `thread ${chat.chatId === state.activeChatId ? 'active' : ''}`;
+        node.innerHTML = `
+          <div class="threadTitle"></div>
+          <div class="threadMeta">${new Date(chat.lastMessageAt || chat.createdAt || Date.now()).toLocaleString()}</div>
+          <div class="row">
+            <button class="secondary grow" data-select="${chat.chatId}">Open</button>
+            <button class="secondary" data-pin="${chat.chatId}">${chat.pinned ? 'Unpin' : 'Pin'}</button>
+            <button class="danger" data-delete="${chat.chatId}">Delete</button>
+          </div>
+        `;
+        node.querySelector('.threadTitle').textContent = chat.title || 'SUNDAY thread';
+        $('threads').appendChild(node);
+      });
+    }
+
+    function renderOps() {
+      const latest = state.events[state.events.length - 1];
+      $('liveLine').textContent = latest ? short(latest.content || latest.phase || latest.type, 120) : 'Standing by for your next command.';
+      const blocks = [];
+      if (state.approvals.length) {
+        blocks.push('<div class="label">Approvals</div>');
+        state.approvals.forEach((approval) => {
+          blocks.push(`<div class="op"><strong>${approval.action || 'Approval needed'}</strong><div class="opMeta">${short(approval.target || approval.riskLevel || '', 110)}</div><div class="row"><button data-approve="${approval.approvalId}">Approve</button><button class="danger" data-deny="${approval.approvalId}">Deny</button></div></div>`);
+        });
+      }
+      blocks.push('<div class="label">Tasks</div>');
+      const tasks = state.tasks.slice(0, 10);
+      blocks.push(tasks.length ? '' : '<div class="opMeta">No active tasks.</div>');
+      tasks.forEach((task) => {
+        blocks.push(`<div class="op"><strong>${short(task.taskDescription || task.taskId, 90)}</strong><div class="opMeta">${task.status || 'unknown'} / ${task.taskId}</div></div>`);
+      });
+      blocks.push('<div class="label">Feed</div>');
+      state.events.slice(-30).reverse().forEach((event) => {
+        blocks.push(`<div class="op"><strong>${event.agent || event.workflow || event.type}</strong><div class="opMeta">${short(event.content || event.phase || event.status, 110)}</div></div>`);
+      });
+      $('ops').innerHTML = blocks.join('');
+    }
+
+    function render() {
+      renderMessages();
+      renderSuggestions();
+      renderThreads();
+      renderOps();
+    }
+
+    function mergeMessage(message) {
+      if (!message?.chatId) return;
+      const list = state.messagesByChat[message.chatId] || [];
+      const filtered = list.filter((item) => {
+        if (!String(item.messageId || '').startsWith('local_')) return item.messageId !== message.messageId;
+        return !(item.role === message.role && item.content === message.content);
+      });
+      state.messagesByChat[message.chatId] = [...filtered, message]
+        .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    }
+
+    function applyEvent(event) {
+      if (!event) return;
+      if (event.sequence) state.latestSequence = Math.max(state.latestSequence, event.sequence);
+      if (event.sequence && !state.events.some((item) => item.sequence === event.sequence)) {
+        state.events.push(event);
+        state.events = state.events.slice(-160);
+      }
+      if (event.payload?.message) mergeMessage(event.payload.message);
+      if (event.payload?.chat) {
+        state.chats = sortChats([...state.chats.filter((chat) => chat.chatId !== event.payload.chat.chatId), event.payload.chat].filter((chat) => chat.status !== 'deleted'));
+        state.activeChatId = state.activeChatId || event.payload.chat.chatId;
+      }
+      render();
+    }
+
+    function applySnapshot(snapshot = {}) {
+      state.latestSequence = Math.max(state.latestSequence, snapshot.latestSequence || 0);
+      (snapshot.events || []).forEach(applyEvent);
+      state.tasks = [...(snapshot.activeTasks || []), ...(snapshot.recentTasks || [])];
+      state.approvals = snapshot.pendingApprovals || [];
+      state.outputs = snapshot.recentOutputs || [];
+      render();
+    }
+
+    async function loadMessages(chatId) {
+      if (!chatId) return;
+      const result = await api(`/api/mobile/chats/${encodeURIComponent(chatId)}/messages?limit=80`);
+      state.messagesByChat[chatId] = result.messages || [];
+      render();
+    }
+
+    async function refresh() {
+      if (!state.session) return;
+      setConnection('Syncing');
+      const [chatsResult, snapshot, suggestionResult] = await Promise.all([
+        api('/api/mobile/chats?limit=50'),
+        api(`/api/mobile/live/snapshot?after=${state.latestSequence || 0}`),
+        api(`/api/mobile/suggestions${state.activeChatId ? `?chatId=${encodeURIComponent(state.activeChatId)}` : ''}`)
+      ]);
+      state.chats = sortChats(chatsResult.chats || []);
+      if (!state.chats.length) {
+        const created = await api('/api/mobile/chats', { method: 'POST', body: { title: 'SUNDAY Command' } });
+        state.chats = [created.chat];
+      }
+      state.activeChatId = state.activeChatId && state.chats.some((chat) => chat.chatId === state.activeChatId)
+        ? state.activeChatId
+        : state.chats[0]?.chatId || null;
+      state.suggestions = suggestionResult.suggestions || [];
+      applySnapshot(snapshot);
+      await loadMessages(state.activeChatId);
+      setConnection(state.socket?.readyState === WebSocket.OPEN ? 'Live sync' : 'Browser mode');
+      render();
+    }
+
+    function connectSocket() {
+      if (!state.session || state.connecting) return;
+      state.connecting = true;
+      setConnection('Linking');
+      try {
+        state.socket?.close();
+        state.socket = new WebSocket(sameOriginWs());
+        state.socket.onopen = () => {
+          state.connecting = false;
+          state.socket.send(JSON.stringify({
+            type: 'auth',
+            deviceId: state.session.deviceId,
+            token: state.session.token,
+            after: state.latestSequence || 0
+          }));
+        };
+        state.socket.onmessage = (message) => {
+          const payload = JSON.parse(message.data);
+          if (payload.type === 'auth.ok') {
+            setConnection('Live sync');
+            applySnapshot(payload.snapshot);
+          } else if (payload.type === 'event') {
+            applyEvent(payload.event);
+          } else if (payload.type === 'chat.accepted') {
+            if (payload.result?.chat) applyEvent({ payload: { chat: payload.result.chat } });
+            if (payload.result?.userMessage) applyEvent({ payload: { message: payload.result.userMessage } });
+            if (payload.result?.assistantMessage) applyEvent({ payload: { message: payload.result.assistantMessage } });
+          } else if (payload.type === 'auth.error') {
+            logout();
+            toast('Pairing expired. Pair again with code 2126.');
+          }
+        };
+        state.socket.onerror = () => {
+          state.connecting = false;
+          setConnection('Browser mode');
+        };
+        state.socket.onclose = () => {
+          state.connecting = false;
+          if (state.session) {
+            setConnection('Reconnecting');
+            setTimeout(connectSocket, 2600);
+          }
+        };
+      } catch {
+        state.connecting = false;
+        setConnection('Browser mode');
+      }
+    }
+
+    async function pair() {
+      $('pairError').classList.add('hidden');
+      $('pairBtn').disabled = true;
+      try {
+        const result = await api('/api/mobile/pair', {
+          method: 'POST',
+          body: {
+            code: $('pairCode').value.trim(),
+            name: $('deviceName').value.trim() || 'Phone browser',
+            platform: navigator.platform || 'mobile-browser'
+          }
+        });
+        state.session = {
+          deviceId: result.deviceId,
+          token: result.token,
+          name: result.name,
+          pairedAt: result.pairedAt
+        };
+        saveSession();
+        show('app');
+        connectSocket();
+        await refresh();
+      } catch (err) {
+        $('pairError').textContent = err.message;
+        $('pairError').classList.remove('hidden');
+      } finally {
+        $('pairBtn').disabled = false;
+      }
+    }
+
+    async function createChat() {
+      const created = await api('/api/mobile/chats', { method: 'POST', body: { title: 'New SUNDAY thread' } });
+      state.chats = sortChats([created.chat, ...state.chats]);
+      state.activeChatId = created.chat.chatId;
+      state.messagesByChat[state.activeChatId] = [];
+      render();
+    }
+
+    async function sendMessage(text) {
+      const input = String(text || $('input').value || '').trim();
+      if (!input) return;
+      let chat = activeChat();
+      if (!chat) {
+        await createChat();
+        chat = activeChat();
+      }
+      $('input').value = '';
+      const now = new Date().toISOString();
+      mergeMessage({ messageId: `local_user_${Date.now()}`, chatId: chat.chatId, role: 'user', content: input, status: 'sent', createdAt: now });
+      mergeMessage({ messageId: `local_assistant_${Date.now()}`, chatId: chat.chatId, role: 'assistant', content: 'SUNDAY is online. Routing this through the desktop brain now.', status: 'thinking', createdAt: now });
+      render();
+      try {
+        if (state.socket?.readyState === WebSocket.OPEN) {
+          state.socket.send(JSON.stringify({ type: 'send_message', chatId: chat.chatId, input }));
+        } else {
+          const result = await api(`/api/mobile/chats/${encodeURIComponent(chat.chatId)}/messages`, { method: 'POST', body: { input } });
+          if (result.userMessage) mergeMessage(result.userMessage);
+          if (result.assistantMessage) mergeMessage(result.assistantMessage);
+          if (result.chat) state.chats = sortChats([...state.chats.filter((item) => item.chatId !== result.chat.chatId), result.chat]);
+          render();
+        }
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function logout() {
+      state.socket?.close();
+      state.socket = null;
+      state.session = null;
+      state.chats = [];
+      state.messagesByChat = {};
+      saveSession();
+      show('pair');
+    }
+
+    function wire() {
+      $('deviceName').value = `${navigator.platform || 'Phone'} browser`;
+      $('pairBtn').onclick = pair;
+      $('composer').onsubmit = (event) => {
+        event.preventDefault();
+        sendMessage();
+      };
+      $('threadsBtn').onclick = () => $('threadsDrawer').classList.remove('hidden');
+      $('opsBtn').onclick = () => $('opsDrawer').classList.remove('hidden');
+      $('closeOpsBtn').onclick = () => $('opsDrawer').classList.add('hidden');
+      $('threadsDrawer').onclick = (event) => {
+        if (event.target.id === 'threadsDrawer') $('threadsDrawer').classList.add('hidden');
+      };
+      $('opsDrawer').onclick = (event) => {
+        if (event.target.id === 'opsDrawer') $('opsDrawer').classList.add('hidden');
+      };
+      $('newChatBtn').onclick = createChat;
+      $('refreshBtn').onclick = () => refresh().catch((err) => toast(err.message));
+      $('logoutBtn').onclick = logout;
+      $('stopBtn').onclick = () => api('/api/mobile/emergency-stop', { method: 'POST' }).then(() => toast('Stop sent to desktop.')).catch((err) => toast(err.message));
+      document.body.addEventListener('click', async (event) => {
+        const select = event.target.dataset.select;
+        const pin = event.target.dataset.pin;
+        const del = event.target.dataset.delete;
+        const approve = event.target.dataset.approve;
+        const deny = event.target.dataset.deny;
+        if (select) {
+          state.activeChatId = select;
+          $('threadsDrawer').classList.add('hidden');
+          await loadMessages(select).catch((err) => toast(err.message));
+          render();
+        }
+        if (pin) {
+          const chat = state.chats.find((item) => item.chatId === pin);
+          const result = await api(`/api/mobile/chats/${encodeURIComponent(pin)}/pin`, { method: 'POST', body: { pinned: !chat?.pinned } });
+          state.chats = sortChats([...state.chats.filter((item) => item.chatId !== pin), result.chat]);
+          render();
+        }
+        if (del) {
+          await api(`/api/mobile/chats/${encodeURIComponent(del)}`, { method: 'DELETE' });
+          state.chats = state.chats.filter((item) => item.chatId !== del);
+          state.activeChatId = state.chats[0]?.chatId || null;
+          render();
+        }
+        if (approve || deny) {
+          await api(`/api/mobile/approvals/${encodeURIComponent(approve || deny)}/${approve ? 'approve' : 'deny'}`, { method: 'POST' });
+          await refresh();
+        }
+      });
+    }
+
+    async function boot() {
+      wire();
+      try {
+        state.session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      } catch {
+        state.session = null;
+      }
+      setTimeout(async () => {
+        if (!state.session) {
+          show('pair');
+          return;
+        }
+        show('app');
+        connectSocket();
+        try {
+          await refresh();
+        } catch (err) {
+          setConnection('Offline');
+          toast(`Could not reach SUNDAY backend: ${err.message}`);
+        }
+      }, 220);
+    }
+
+    boot();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

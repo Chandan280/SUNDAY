@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+COMMAND=$1
+ACTION=$2
+
+if [ "$COMMAND" = "eval" ] && [ "$ACTION" = "run" ]; then
+    echo "Starting SUNDAY Evaluation Runner..."
+    cd "$(dirname "$0")/Backend" || exit 1
+    node scripts/evalRunner.js
+elif [ "$COMMAND" = "eval" ] && [ "$ACTION" = "e2e" ]; then
+    echo "Starting SUNDAY E2E Test Suite..."
+    cd "$(dirname "$0")/Backend" || exit 1
+    node scripts/e2eRunner.js
+elif [ "$COMMAND" = "memory-eval" ] && [ "$ACTION" = "run" ]; then
+    cd "$(dirname "$0")/Backend" || exit 1
+    node scripts/memoryEvalRunner.js "${@:3}"
+elif [ "$COMMAND" = "memory-health" ]; then
+    cd "$(dirname "$0")/Backend" || exit 1
+    node scripts/memoryHealth.js "${@:2}"
+elif [ "$COMMAND" = "memory-repair" ]; then
+    cd "$(dirname "$0")/Backend" || exit 1
+    node scripts/memoryRepair.js "${@:2}"
+else
+    echo "Usage:"
+    echo "  sunday eval run          — Run isolated evaluation scenarios"
+    echo "  sunday eval e2e          — Run E2E tests against live server"
+    echo "  sunday memory-eval run   — Run cognitive memory benchmark, report, trace, and safe repair loop"
+    echo "  sunday memory-health     — Print current memory health summary"
+    echo "  sunday memory-repair     — Snapshot memory and run safe hygiene repairs"
+    exit 1
+fi

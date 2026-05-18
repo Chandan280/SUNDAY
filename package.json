@@ -1,0 +1,29 @@
+{
+  "name": "jarvis-full-stack",
+  "version": "1.0.0",
+  "description": "Jarvis Full Stack Application - Backend and Frontend",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd Backend && npm start",
+    "start:frontend": "cd frontend && npm start",
+    "start:mobile-remote": "concurrently \"npm run start:backend\" \"cd mobile && npm run start:remote\"",
+    "install:all": "npm install && cd Backend && npm install && cd ../frontend && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-prometheus-middleware": "^1.2.0",
+    "express-rate-limit": "^8.3.2",
+    "helmet": "^8.1.0",
+    "joi": "^18.1.2",
+    "jsonwebtoken": "^9.0.3",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "winston": "^3.19.0"
+  }
+}

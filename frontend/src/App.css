@@ -1,0 +1,27 @@
+/* Masterpiece Base Overhaul */
+
+.App {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.5s ease;
+}
+
+/* Ambient room lighting matching orb hue */
+.App::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(circle at 50% 50%, hsla(var(--theme-hue), 100%, 70%, 0.15) 0%, transparent 70%);
+  z-index: 0;
+  pointer-events: none;
+  animation: bg-pulse 4s infinite alternate ease-in-out;
+}
+
+@keyframes bg-pulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.05); opacity: 1; }
+}

@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "profiles": {
+    "m4": {
+      "source": "benchmark",
+      "generatedAt": "2026-04-23T06:55:47.796Z",
+      "machine": {
+        "brand": "Apple M4",
+        "tier": "m4"
+      },
+      "installedModels": [
+        "deepseek-r1:8b",
+        "qwen3:4b",
+        "llama3.2:3b",
+        "gemma3:4b",
+        "qwen2.5:7b",
+        "qwen2.5-coder:7b",
+        "nomic-embed-text:latest"
+      ],
+      "selections": {
+        "fast_chat_model": "qwen3:4b",
+        "deep_chat_model": "deepseek-r1:8b",
+        "coding_model": "qwen2.5-coder:7b",
+        "micro_fallback_model": "llama3.2:3b"
+      },
+      "benchmarks": {
+        "qwen3:4b": {
+          "success": true,
+          "latency_ms": 6270,
+          "total_duration_ms": 6221,
+          "load_duration_ms": 4323,
+          "eval_duration_ms": 1461,
+          "prompt_role": "fast_chat_model",
+          "measured_at": "2026-04-23T06:55:31.173Z"
+        },
+        "gemma3:4b": {
+          "success": true,
+          "latency_ms": 548,
+          "total_duration_ms": 498,
+          "load_duration_ms": 227,
+          "eval_duration_ms": 114,
+          "prompt_role": "fast_chat_model",
+          "measured_at": "2026-04-23T06:55:31.723Z"
+        },
+        "llama3.2:3b": {
+          "success": true,
+          "latency_ms": 3090,
+          "total_duration_ms": 3085,
+          "load_duration_ms": 2766,
+          "eval_duration_ms": 63,
+          "prompt_role": "fast_chat_model",
+          "measured_at": "2026-04-23T06:55:34.813Z"
+        },
+        "deepseek-r1:8b": {
+          "success": true,
+          "latency_ms": 7625,
+          "total_duration_ms": 7619,
+          "load_duration_ms": 4258,
+          "eval_duration_ms": 2698,
+          "prompt_role": "deep_chat_model",
+          "measured_at": "2026-04-23T06:55:42.438Z"
+        },
+        "qwen2.5-coder:7b": {
+          "success": true,
+          "latency_ms": 5355,
+          "total_duration_ms": 5334,
+          "load_duration_ms": 85,
+          "eval_duration_ms": 4890,
+          "prompt_role": "coding_model",
+          "measured_at": "2026-04-23T06:55:47.794Z"
+        }
+      },
+      "missingCandidates": [
+        "gpt-oss:20b"
+      ]
+    },
+    "unknown_cpu": {
+      "source": "benchmark",
+      "generatedAt": "2026-04-22T14:35:41.813Z",
+      "machine": {
+        "brand": "Unknown CPU",
+        "tier": "default"
+      },
+      "installedModels": [],
+      "selections": {
+        "fast_chat_model": "gemma3:4b",
+        "deep_chat_model": "gemma3:4b",
+        "coding_model": "qwen2.5-coder:7b",
+        "micro_fallback_model": "llama3.2:3b"
+      },
+      "benchmarks": {},
+      "missingCandidates": [
+        "gemma3:4b",
+        "llama3.2:3b",
+        "qwen2.5:7b",
+        "qwen2.5-coder:7b"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "theme": {
+    "hue": 280,
+    "size": 1,
+    "sensitivity": 1
+  },
+  "speech": {
+    "lang": "en-US",
+    "rate": 1.05
+  },
+  "ai": {
+    "model": "llama-3.1-8b-instant"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "eval_enabled": false,
+  "confirmation": {
+    "voiceMessages": "always",
+    "typedMessages": "exact_only"
+  },
+  "whatsapp": {
+    "debugVisible": true,
+    "sessionDir": "/Users/channaaa/Desktop/SUNDAY/Backend/.runtime/whatsapp-profile-production-clean"
+  },
+  "voice": {
+    "defaultVoice": "af_bella",
+    "fallbackVoice": "af_heart",
+    "emergencyFallbackVoice": "piper",
+    "speechSpeed": 1.18,
+    "ackSpeed": 1.38,
+    "shortReplySpeed": 1.26,
+    "maxSpokenSegmentChars": 190,
+    "profile": "jarvis"
+  },
+  "protectedContacts": [],
+  "trustedContacts": {}
+}
