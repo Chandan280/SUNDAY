@@ -76,7 +76,7 @@ SUM = skill(
     params={"days": I(1, 365)}, level="L0", priority=22,
     patterns=[r"how much (?:did i|have i) spen[dt](?: (?:today|this week|this month|so far))?", r"(?:my )?(?:expenses?|spending)(?: (?:summary|report|today|this week|this month))?",
               r"(?:aaj|is hafte|is mahine|is month|this week|this month)? ?kitna (?:kharcha|kharch|paisa) (?:hua|kiya|ho gaya|gaya)(?: (?:aaj|is hafte|is mahine))?",
-              r"kharch[ae]? (?:batao|dikhao|summary)", r"what did i spend(?: (?:today|this week|this month))?",
+              r"(?:ok )?(?:bhai )?(?:aaj ka |is hafte ka |is mahine ka )?kharch[ae]? (?:batao|bata|dikhao|dikha|summary)", r"what did i spend(?: (?:today|this week|this month))?",
               r"(?:aaj|is hafte|is mahine|this week|today)(?: ka| ki)? (?:kharcha|kharch|spending) (?:kitna|kitni) (?:hua|ho gaya|hui)"],
     parse=_parse_sum)
 DEL = skill("expense_delete", "personal", "Delete a logged expense (Undo helper).", _delete,

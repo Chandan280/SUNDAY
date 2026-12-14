@@ -46,7 +46,13 @@ class _Stream:
         self.first: float | None = None
         self.parts: list[str] = []
 
+    blocked = False
+
     def tok(self, s: str) -> dict[str, Any]:
+        # never show the untrusted-data wrapper (or a fake tool call) as the reply
+        if self.blocked or ("".join(self.parts) + s).lstrip().startswith(("<<", "<tool", "{\"name\"")):
+            self.blocked = True
+            return _ev("meta", suppressed=True)
         if self.first is None:
             self.first = time.perf_counter()
         self.parts.append(s)
@@ -256,13 +262,14 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
     stats: list[dict[str, Any]] = []
     called: list[str] = []
     try:
+        direct = False
         for round_ in range(3):
             calls: list[dict[str, Any]] = []
             # tools are always sent (also on the last round) so the cached prefix never changes
             async for ev in _stream_tokens(msgs, model, st, tools=schemas, calls_out=calls,
                                            max_tokens=90 if voice else 400, stats_out=stats):
                 yield ev
-            if not calls or round_ == 2:
+            if not calls or round_ == 2 or direct:
                 break
             called.extend(c.get("function", {}).get("name", "?") for c in calls)
             msgs.append({"role": "assistant", "content": "", "tool_calls": calls})
@@ -275,6 +282,19 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
                         args = json.loads(args)
                     except json.JSONDecodeError:
                         args = {}
+                if name == "sunday_action":
+                    # generic tool: the brain restates the request as a canonical command; the fast-path router
+                    # maps it to a skill, and that skill's own level (L2 / tainted → approval) still applies.
+                    m = fast_match(str(args.get("text", ""))[:200], ctx)
+                    if m is None:
+                        msgs.append({"role": "tool", "content": "No such command. Say plainly that you can't do it yet."})
+                        continue
+                    name, args = m.skill.name, m.args
+                    direct = True   # the skill's own reply is the answer: no second LLM round (faster, nothing to garble)
+                    async for ev in _do_skill(REGISTRY[name], args, ctx, st, speaker_ok, voice, via="llm", emit_text=True):
+                        if ev["type"] != "_result":
+                            yield ev
+                    break
                 s = REGISTRY.get(name)
                 if s is None or s.level == "NEVER" or s.status == "planned":
                     msgs.append({"role": "tool", "content": f"Tool {name} is not available."})
@@ -291,12 +311,18 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
                     else:
                         yield ev
                 msgs.append({"role": "tool", "content": content})
+            if direct:
+                break
     except Exception as e:
         if not st.parts:
             yield st.tok(ctx.t("My local brain isn't responding right now.", "Local brain abhi respond nahi kar raha."))
         yield _ev("meta", error=redact(str(e))[:200])
     if not st.parts:
-        yield st.tok(ctx.t("Done.", "Ho gaya."))
+        if st.blocked:
+            st.blocked = False
+            yield st.tok(ctx.t("Sorry, I didn't get that. Say it another way?", "Samjha nahi, thoda alag tarah se boliye?"))
+        else:
+            yield st.tok(ctx.t("Done.", "Ho gaya."))
     pe = [s.get("prompt_eval_count") for s in stats]
     pe_ms = [int((s.get("prompt_eval_duration") or 0) / 1e6) for s in stats]
     log.info("llm turn model=%s rounds=%d prompt_tokens=%s prefill_ms=%s gen_tok=%s tools=%s", model, len(stats), pe, pe_ms,
