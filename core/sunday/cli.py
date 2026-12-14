@@ -359,10 +359,37 @@ def doctor() -> int:
     return d.main()
 
 
+TS = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+
+
+def remote() -> int:
+    """sunday remote on|off|status — expose /v1/ask on your tailnet only (HTTPS via tailscale serve)."""
+    arg = sys.argv[2] if len(sys.argv) > 2 else "status"
+    if not Path(TS).exists():
+        print("Tailscale isn't installed: brew install --cask tailscale")
+        return 1
+    if arg == "on":
+        from . import config
+        if not config.load_settings().get("remote_allow"):
+            print("First add your Tailscale login to settings.remote_allow (Dashboard → Settings, or `sunday remote allow you@gmail.com`).")
+            return 1
+        return subprocess.call([TS, "serve", "--bg", "--https=443", "http://127.0.0.1:8765"])
+    if arg == "off":
+        return subprocess.call([TS, "serve", "--https=443", "off"])
+    if arg == "allow" and len(sys.argv) > 3:
+        from . import config
+        s = config.load_settings()
+        s["remote_allow"] = sorted(set(s.get("remote_allow", [])) | {sys.argv[3].lower()})
+        config.save_settings(s)
+        print("allowed:", ", ".join(s["remote_allow"]))
+        return 0
+    return subprocess.call([TS, "serve", "status"])
+
+
 def main() -> None:
     cmds = {"install": install, "deploy": lambda: 0 if deploy() else 1, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
             "doctor": doctor, "rotate-logs": rotate_logs, "watchdog": watchdog, "backup": backup,
-            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update,
+            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote,
             "test": lambda: subprocess.call([str(PY), "-m", "pytest", "-q"], cwd=CORE),
             "e2e": lambda: subprocess.call([str(PY), "scripts/e2e.py"], cwd=CORE)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:

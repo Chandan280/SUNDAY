@@ -101,8 +101,17 @@ app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credenti
 
 @app.middleware("http")
 async def guard_host(request: Request, call_next):
+    # Remote access goes only through `tailscale serve` (core itself stays on 127.0.0.1). Tailscale adds
+    # Tailscale-User-Login; it must be on the remote_allow list, and only the plain endpoints are exposed.
+    tsu = request.headers.get("tailscale-user-login")
+    if tsu is not None:
+        allow = [a.lower() for a in config.load_settings().get("remote_allow", [])]
+        if tsu.lower() not in allow:
+            return JSONResponse({"error": "not allowed"}, status_code=403)
+        if request.url.path not in ("/health", "/v1/ask", "/v1/approvals") and not request.url.path.startswith("/v1/approvals/"):
+            return JSONResponse({"error": "not available remotely"}, status_code=403)
     host = (request.headers.get("host") or "").split(":")[0]
-    if host not in ("127.0.0.1", "localhost", *EXTRA_HOSTS):
+    if host not in ("127.0.0.1", "localhost", *EXTRA_HOSTS) and not (tsu and host.endswith(".ts.net")):
         return JSONResponse({"error": "bad host"}, status_code=421)
     cl = request.headers.get("content-length")
     if cl and int(cl) > 30_000_000:
