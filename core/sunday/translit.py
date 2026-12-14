@@ -23,6 +23,7 @@ _DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 # loan words / very common tokens: Devanagari spelling → the Roman form our patterns expect
 LEX = {
+    "जोक": "joke", "जोक्स": "jokes", "शायरी": "shayari", "कहानी": "kahani", "कविता": "kavita", "चुटकुला": "chutkula",
     "शुरू": "shuru", "खत्म": "khatam", "ख़त्म": "khatam", "डेडलाइन": "deadline", "डेडलाइन्स": "deadlines", "असाइनमेंट": "assignment",
     "डीबीएमएस": "dbms", "ब्रीफिंग": "briefing", "समरी": "summary", "पोर्ट्स": "ports", "फ़ायरवॉल": "firewall", "फायरवॉल": "firewall",
     "गिट": "git", "रिपो": "repo", "स्टेटस": "status", "व्हाट्सएप": "whatsapp", "ईमेल": "email", "मैसेज": "message", "पोमोडोरो": "pomodoro",

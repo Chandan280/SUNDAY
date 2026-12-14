@@ -221,6 +221,7 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
                 yield ev
             yield st.done("Local", "fast", skill=hit.skill.name)
             memory.log_message(session, "assistant", st.text, "Local")
+            _conv_note(session, text, st.text)
             return
 
     # 5. Claude
@@ -245,8 +246,7 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
     # Every token after the cached system+tools prefix costs ~6-8 ms of prefill on the M4, so the
     # per-turn suffix stays small: only the last exchange (if within 10 min), trimmed; the older
     # summary is used only when there is no fresh history.
-    hist = [{"role": m["role"], "content": m["text"][:200]} for m in memory.recent(session, 3)[:-1]
-            if time.time() - (m.get("ts") or 0) < 600]
+    hist = _conv_history(session)
     ctxline = persona.turn_context(lang, mems, None if hist else memory.latest_summary(session), fs, voice=voice)
     user_msg = ctxline + "\n" + text + ("\n\n" + "\n\n".join(data_blocks) if data_blocks else "")
     msgs = [{"role": "system", "content": persona.system_prompt("Chandan", voice)}, *hist,
@@ -254,6 +254,7 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
     tools = llm_tools()
     schemas = tool_schemas()
     stats: list[dict[str, Any]] = []
+    called: list[str] = []
     try:
         for round_ in range(3):
             calls: list[dict[str, Any]] = []
@@ -263,6 +264,7 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
                 yield ev
             if not calls or round_ == 2:
                 break
+            called.extend(c.get("function", {}).get("name", "?") for c in calls)
             msgs.append({"role": "assistant", "content": "", "tool_calls": calls})
             for c in calls[:3]:
                 fn = c.get("function", {})
@@ -297,11 +299,43 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
         yield st.tok(ctx.t("Done.", "Ho gaya."))
     pe = [s.get("prompt_eval_count") for s in stats]
     pe_ms = [int((s.get("prompt_eval_duration") or 0) / 1e6) for s in stats]
-    log.info("llm turn model=%s rounds=%d prompt_tokens=%s prefill_ms=%s gen_tok=%s", model, len(stats), pe, pe_ms,
-             [s.get("eval_count") for s in stats])
+    log.info("llm turn model=%s rounds=%d prompt_tokens=%s prefill_ms=%s gen_tok=%s tools=%s", model, len(stats), pe, pe_ms,
+             [s.get("eval_count") for s in stats], called)
     yield st.done("Local", "llm", model=model, tools_offered=[s.name for s in tools], prefill_ms=pe_ms)
     memory.log_message(session, "assistant", st.text, "Local")
+    _conv_save(session, msgs[1:], st.text)
     _maybe_summarize(session, model)
+
+
+# ---- exact conversation transcript per session (KV-cache friendly) ----
+# Previous turns are re-sent byte-for-byte as they were sent before, so Ollama's cache already holds
+# them and only the new user message is prefilled (~8 ms/token). Rebuilding/trimming history every
+# turn used to cost 600-800 ms. A conversation resets after 10 min idle or 10 exchanges (a reset
+# falls back to the cached system+tools prefix, which is cheap).
+_CONV: dict[str, dict[str, Any]] = {}
+_CONV_IDLE, _CONV_MAX = 600, 10
+
+
+def _conv_history(session: str) -> list[dict[str, Any]]:
+    c = _CONV.get(session)
+    if not c or time.time() - c["t"] > _CONV_IDLE or c["n"] >= _CONV_MAX:
+        _CONV.pop(session, None)
+        return []
+    return list(c["msgs"])
+
+
+def _conv_save(session: str, msgs: list[dict[str, Any]], reply: str) -> None:
+    c = _CONV.get(session) or {"n": 0}
+    _CONV[session] = {"msgs": [*msgs, {"role": "assistant", "content": reply}], "t": time.time(), "n": c["n"] + 1}
+
+
+def _conv_note(session: str, text: str, reply: str) -> None:
+    """Fast-path exchanges join the transcript too (so follow-ups make sense), short and plain."""
+    c = _CONV.get(session)
+    if c and time.time() - c["t"] <= _CONV_IDLE:
+        c["msgs"] += [{"role": "user", "content": text[:200]}, {"role": "assistant", "content": reply[:200]}]
+        c["t"] = time.time()
+        c["n"] += 1
 
 
 async def _do_skill(s: Skill, args: dict[str, Any], ctx: Ctx, st: _Stream, speaker_ok: bool,

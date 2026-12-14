@@ -1,12 +1,9 @@
-"""Mac voice pipeline: wake word → listen (VAD) → transcribe → engine → streamed speech.
+"""Mac voice pipeline: mic stream → wake word → listen (VAD) → STT → engine → streamed speech.
 
-Wake word ("Hey Sunday"): no free pretrained openWakeWord model exists for "Sunday", so v2.0 uses a
-cheap two-stage detector: WebRTC VAD gates short speech bursts (0.3–2.5 s), which are checked with
-whisper-tiny (MLX) and fuzzy-matched against wake phrases. A custom openWakeWord model can replace
-stage 2 (see MORNING.md). "Sunday, volume 30" (wake + command in one breath) works too.
-
-Barge-in: while Sunday speaks, the mic keeps listening; saying "Sunday"/"stop"/"ruko" cuts speech.
-State + live audio level are kept in memory (not the DB) and streamed at ~20 Hz to the app.
+Audio comes from audio_hub (Sunday.app streams the mic; core's own mic is the fallback).
+Wake word: openWakeWord ("hey jarvis" until a custom "hey sunday" model is installed, see wake.py).
+Echo: while Sunday speaks, the wake model isn't fed; barge-in needs speech clearly louder than the
+measured echo of Sunday's own voice. Failures are never silent: "Sunai nahi diya, phir se boliye".
 """
 from __future__ import annotations
 
@@ -21,14 +18,11 @@ import numpy as np
 from . import config, control, db
 
 STATE: dict[str, Any] = {"state": "idle", "level": 0.0, "transcript": "", "reply": "", "ts": time.time(),
-                         "enabled": False, "error": ""}
+                         "enabled": False, "error": "", "wake": "", "source": None, "last": {}}
 _loop: asyncio.AbstractEventLoop | None = None
 _speaker = None
 _listen_now = threading.Event()
 _stop_listen = threading.Event()
-WAKE_MODEL = "mlx-community/whisper-tiny-mlx"
-_WAKE = re.compile(r"\b(hey|hi|ok|okay|hello|he|a)?[\s,]*(sunday|sundae|sun day|sandy|monday|सन्डे|संडे)\b", re.I)
-_BARGE = re.compile(r"\b(sunday|stop|ruko|ruk|bas|wait|chup)\b", re.I)
 
 
 def set_state(state: str, **kw: Any) -> None:
@@ -82,14 +76,6 @@ def listen_once() -> None:
 
 # ---------- main loop ----------
 
-def _wake_check(audio: np.ndarray) -> tuple[bool, str]:
-    import mlx_whisper
-    r = mlx_whisper.transcribe(audio, path_or_hf_repo=WAKE_MODEL, language="en", temperature=0.0,
-                               condition_on_previous_text=False)
-    t = (r.get("text") or "").strip()
-    return bool(_WAKE.search(t)), t
-
-
 def _speak_reply(text: str, session: str, speaker_ok: bool = True) -> dict:
     """Run the engine and speak streamed sentences. Returns timing info."""
     from . import engine
@@ -125,99 +111,186 @@ def _speak_reply(text: str, session: str, speaker_ok: bool = True) -> dict:
         time.sleep(0.03)
     sp.wait(5)
     first_spoken = int(((sp.first_audio_at or time.perf_counter()) - t_heard) * 1000)
+    fa_ts = (time.time() - (time.perf_counter() - sp.first_audio_at)) if sp.first_audio_at else None
     set_state("idle", level=0.0)
-    return {"first_spoken_ms": first_spoken, **done}
+    return {**done, "first_spoken_ms": first_spoken, "first_audio_ts": fa_ts}
 
 
 def _barge_watch(sp) -> None:
-    from .ears import record_utterance
-    while sp.playing.is_set() or not sp.q.empty():
-        if sp.stop.is_set():
-            return
+    """Cut Sunday off only for speech clearly louder than the echo of its own voice."""
+    from . import audio_hub
+    from .ears import VAD
+    vad = VAD(3)
+    gains: list[float] = []
+    loud_ms = 0
+    t0 = time.time()
+    with audio_hub.Sub(480) as sub:
+        while sp.playing.is_set() or not sp.q.empty() or not sp._synth_q.empty():
+            if sp.stop.is_set():
+                return
+            x = sub.read(timeout=0.5)
+            if x is None:
+                continue
+            mic = float(np.sqrt(np.mean(x ** 2)))
+            out = max(sp.level, 1e-4)
+            if time.time() - t0 < 0.6:          # calibrate the speaker→mic echo gain
+                if sp.level > 0.01:
+                    gains.append(mic / out)
+                continue
+            echo = (np.median(gains) if gains else 1.0) * out
+            if vad.speech(x) and mic > 2.5 * echo + 0.01:
+                loud_ms += 30
+            else:
+                loud_ms = max(0, loud_ms - 30)
+            if loud_ms >= 300:
+                sp.cancel()
+                db.emit("voice", {"state": "barge_in"})
+                _listen_now.set()
+                return
+
+
+def _not_heard(reason: str, session: str = "voice") -> None:
+    """Never fail silently: show + say why nothing happened."""
+    from .ears import NOT_HEARD
+    from .persona import detect_language
+    en, hi = NOT_HEARD.get(reason, NOT_HEARD["empty"])
+    last_lang = STATE.get("last_lang", "hinglish")
+    msg = en if last_lang == "english" else hi
+    STATE["error"] = reason
+    STATE["last"] = {**STATE.get("last", {}), "rejected": reason, "done": True, "not_heard": msg,
+                     "seq": STATE.get("last", {}).get("seq", 0) + 1}
+    set_state("speaking", transcript="", reply=msg)
+    db.emit("not_heard", {"reason": reason, "text": msg})
+    if not config.load_settings().get("meeting_mode"):
+        sp = _new_speaker()
+        sp.feed(msg)
+        sp.flush()
+        sp.wait(8)
+    set_state("idle", level=0.0)
+
+
+_early: dict[str, Any] = {}
+
+
+def _early_cb(audio: np.ndarray, nframes: int) -> None:
+    """Start STT at the first pause. Kept only if no speech follows (checked in _handle_utterance)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .ears import transcribe_array
+    global _pool
+    if "_pool" not in globals():
+        _pool = ThreadPoolExecutor(1, thread_name_prefix="stt-early")
+    _early.update(nframes=nframes, fut=_pool.submit(transcribe_array, audio))
+
+
+def _handle_utterance(audio: np.ndarray, t_end: float, early: dict | None = None) -> None:
+    from .ears import transcribe_array
+    vad_end = time.time()
+    set_state("thinking", level=0.0)
+    r = None
+    if early and early.get("fut") is not None:
+        # valid only if everything after the early cut was non-speech
         try:
-            a = record_utterance(max_s=2.5, silence_ms=400, start_timeout_s=1.0)
+            from .ears import VAD
+            v = VAD(2)
+            tail = audio[early["nframes"] * 480:]
+            if not any(v.speech(tail[i:i + 480]) for i in range(0, len(tail) - 479, 480)):
+                r = early["fut"].result(timeout=15)
+                r["early"] = True
         except Exception:
-            return
-        if a is None:
-            continue
-        try:
-            ok, t = _wake_check(a)
-        except Exception:
-            return
-        if ok or _BARGE.search(t):
-            sp.cancel()
-            set_state("listening", transcript="")
-            _listen_now.set()
-            return
+            r = None
+    r = r or transcribe_array(audio)
+    STATE["last"] = {"stt_ms": r["ms"], "speech_s": r.get("speech_s"), "language": r.get("language"),
+                     "rejected": r.get("rejected"), "raw": (r.get("raw") or "")[:120],
+                     "vad_end_ts": vad_end, "stt_done_ts": time.time(), "seq": STATE.get("last", {}).get("seq", 0) + 1}
+    if r.get("rejected"):
+        _not_heard(r["rejected"])
+        return
+    text = r["text"].strip(" ,.!")
+    text = re.sub(r"^(?:hey|hi|ok|okay)?[\s,]*(?:sunday|jarvis)[\s,!.]*", "", text, flags=re.I).strip() or text
+    from .persona import detect_language
+    STATE["last_lang"] = detect_language(text)
+    STATE["transcript"] = text
+    db.emit("heard", {"text": text, "stt_ms": r["ms"]})
+    try:
+        from . import voiceid
+        owner = voiceid.is_owner(audio)
+    except Exception:
+        owner = not config.load_settings().get("voice_id")  # voice ID on but broken: fail closed (L0 only)
+    out = _speak_reply(text, "voice", speaker_ok=owner)
+    st = STATE["last"]["stt_done_ts"]
+    STATE["last"].update(text=text, route=out.get("route"), first_token_ms=out.get("first_token_ms"),
+                         first_token_ts=st + (out.get("first_token_ms") or 0) / 1000,
+                         first_audio_ts=out.get("first_audio_ts"), done=True)
 
 
 def _run() -> None:
-    from .ears import record_utterance, transcribe_array
+    from . import audio_hub
+    from .ears import listen
     STATE["enabled"] = True
+    wake = None
+    try:
+        from .wake import Wake
+        wake = Wake()
+        STATE["wake"] = wake.phrase
+    except Exception as e:
+        STATE["error"] = f"wake word unavailable: {e}"[:200]
     while True:
         s = config.load_settings()
-        active = s.get("wake_word") and not s.get("meeting_mode") and time.time() >= s.get("paused_until", 0)
-        if not active and not _listen_now.is_set():
-            set_state("idle", level=0.0)
-            time.sleep(0.5)
-            continue
-        try:
+        active = s.get("wake_word", True) and not s.get("meeting_mode") and time.time() >= s.get("paused_until", 0)
+        src = audio_hub.ensure_source()
+        STATE["source"] = src
+        if src is None:
             if _listen_now.is_set():
                 _listen_now.clear()
-                _stop_listen.clear()
-                set_state("listening", transcript="")
-                db.emit("voice", {"state": "listening"})
-                audio = record_utterance(max_s=15, level_cb=_level, stop_flag=_stop_listen)
-                if audio is None:
-                    set_state("idle", level=0.0)
-                    continue
-                cmd = None
-            else:
-                # passive: wait for a short burst and check for the wake word (low CPU)
-                audio = record_utterance(max_s=6, silence_ms=500, start_timeout_s=30)
-                if audio is None:
-                    continue
-                dur = len(audio) / 16000
-                if dur < 0.3:
-                    continue
-                ok, t = _wake_check(audio[: 16000 * 3])
-                if not ok:
-                    continue
-                db.emit("wake", {"heard": t[:80]})
-                tail = _WAKE.split(t, maxsplit=1)[-1].strip(" ,.!") if dur > 1.6 else ""
-                if len(tail) > 3:
-                    cmd = None  # wake + command in one breath: transcribe the whole thing properly
-                else:
-                    set_state("listening", transcript="")
-                    db.emit("voice", {"state": "listening"})
-                    audio = record_utterance(max_s=15, level_cb=_level, stop_flag=_stop_listen)
-                    if audio is None:
-                        set_state("idle", level=0.0)
-                        continue
-                    cmd = None
-            set_state("thinking", level=0.0)
-            r = transcribe_array(audio)
-            text = _WAKE.sub("", r["text"], count=1).strip(" ,.!") if cmd is None else cmd
-            if len(text) < 2:
-                set_state("idle")
+                _not_heard("mic")
+            set_state("idle", level=0.0, error="mic: " + (audio_hub.STATS.get("local_error") or "no audio"))
+            time.sleep(1.0)
+            continue
+        try:
+            triggered = _listen_now.is_set()
+            if not triggered and active and wake is not None:
+                with audio_hub.Sub(1280) as sub:
+                    wake.reset()
+                    while not _listen_now.is_set():
+                        x = sub.read(timeout=2.0)
+                        if x is None:
+                            break
+                        STATE["level"] = min(1.0, float(np.sqrt(np.mean(x ** 2))) * 12)
+                        sc = wake.score(x)
+                        if sc >= wake.threshold:
+                            db.emit("wake", {"score": round(sc, 3), "phrase": wake.phrase})
+                            STATE["wake_hits"] = STATE.get("wake_hits", 0) + 1
+                            triggered = True
+                            break
+                        s2 = config.load_settings()
+                        if not s2.get("wake_word", True) or s2.get("meeting_mode"):
+                            break
+            elif not triggered:
+                time.sleep(0.3)
                 continue
-            STATE["transcript"] = text
-            db.emit("heard", {"text": text, "stt_ms": r["ms"]})
-            try:
-                from . import voiceid
-                owner = voiceid.is_owner(audio)
-            except Exception:
-                owner = not config.load_settings().get("voice_id")  # voice ID on but broken: fail closed (L0 only)
-            _speak_reply(text, "voice", speaker_ok=owner)
+            if not (triggered or _listen_now.is_set()):
+                continue
+            _listen_now.clear()
+            _stop_listen.clear()
+            set_state("listening", transcript="", reply="", error="")
+            db.emit("voice", {"state": "listening"})
+            _early.clear()
+            audio, why = listen(level_cb=_level, stop_flag=_stop_listen, early_cb=_early_cb)
+            if audio is None:
+                if why != "stopped":
+                    _not_heard(why)
+                else:
+                    set_state("idle", level=0.0)
+                continue
+            _handle_utterance(audio, time.perf_counter(), dict(_early))
         except Exception as e:
             STATE["error"] = str(e)[:200]
             set_state("idle", level=0.0)
-            time.sleep(2)
+            time.sleep(1)
 
 
 def start_background() -> None:
-    """Called from the server lifespan. Requires the voice extras + microphone permission."""
+    """Called from the server lifespan. Starts the always-on wake loop."""
     global _loop
-    import sounddevice  # noqa: F401  (fail fast if extras missing)
     _loop = asyncio.get_running_loop()
     threading.Thread(target=_run, name="voice-loop", daemon=True).start()

@@ -66,8 +66,48 @@ def permissions() -> list[dict]:
     ok = p.returncode == 0 and tmp.exists() and tmp.stat().st_size > 20000
     tmp.unlink(missing_ok=True)
     out.append(_ok("screen recording", ok, "", "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"))
-    out.append(_ok("microphone", True, "checked on first use",
-                   "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"))
+    out += _core_voice_checks()
+    return out
+
+
+MIC_FIX = ("Open Sunday.app once and click Allow for the microphone (System Settings → Privacy & Security → "
+           "Microphone → Sunday on): x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+
+
+def mic_check() -> dict:
+    """Runs INSIDE core (where the mic stream lives): record 1 s, check it isn't silent."""
+    import numpy as np
+    from . import audio_hub
+    src = audio_hub.ensure_source()
+    if src is None:
+        return _ok("microphone", False, "no audio stream (" + (audio_hub.STATS.get("local_error") or "denied?") + ")", MIC_FIX)
+    a = audio_hub.record_seconds(1.0)
+    if a is None:
+        return _ok("microphone", False, f"stream from {src} stalled", MIC_FIX)
+    rms = float(np.sqrt(np.mean(a ** 2)))
+    if rms < 1e-5:
+        return _ok("microphone", False, f"source {src}: all-zero audio (permission denied or muted input)", MIC_FIX)
+    return _ok("microphone", True, f"source {src}, 1 s RMS {rms:.4f}" + ("  (very quiet: check input level)" if rms < 3e-4 else ""))
+
+
+def _core_voice_checks() -> list[dict]:
+    """Ask the running core (it owns the mic stream and wake loop)."""
+    from .server_client import get
+    out = []
+    try:
+        m = get("/v1/mic/test", timeout=8)
+        out.append(_ok(m["name"], m["ok"], m["detail"], m["fix"]))
+    except Exception as e:
+        out.append(_ok("microphone", False, f"core not reachable ({type(e).__name__})", "sunday restart"))
+        return out
+    try:
+        v = get("/v1/voice/state", timeout=4)
+        on = bool(v.get("enabled")) and bool(v.get("wake"))
+        out.append(_ok("wake word", on, f"“{v.get('wake') or '?'}” via {v.get('source') or 'no mic'}"
+                       + (f" · {v.get('error')}" if v.get("error") else ""),
+                       "pip extras: uv sync --extra voice; then sunday restart"))
+    except Exception:
+        out.append(_ok("wake word", False, "core not reachable", "sunday restart"))
     return out
 
 

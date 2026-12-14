@@ -409,10 +409,16 @@ def voice_forget() -> int:
     return 0
 
 
+def diag() -> int:
+    sys.path.insert(0, str(CORE))
+    from . import diag as d
+    return d.main(sys.argv[2:])
+
+
 def main() -> None:
     cmds = {"install": install, "deploy": lambda: 0 if deploy() else 1, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
             "doctor": doctor, "rotate-logs": rotate_logs, "watchdog": watchdog, "backup": backup,
-            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote, "voice-enroll": voice_enroll, "voice-forget": voice_forget,
+            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote, "diag": diag, "voice-enroll": voice_enroll, "voice-forget": voice_forget,
             "test": lambda: subprocess.call([str(PY), "-m", "pytest", "-q"], cwd=CORE),
             "e2e": lambda: subprocess.call([str(PY), "scripts/e2e.py"], cwd=CORE)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:

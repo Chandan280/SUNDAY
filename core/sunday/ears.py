@@ -185,7 +185,7 @@ def transcribe_bytes(data: bytes, suffix: str = ".ogg") -> dict:
 
 def warm() -> None:
     try:
-        transcribe_array(np.zeros(SR // 2, dtype=np.float32))
+        transcribe_array((0.001 * np.random.default_rng(0).standard_normal(SR)).astype(np.float32), trim=False)
     except Exception:
         pass
 
@@ -202,37 +202,52 @@ class VAD:
         return self.v.is_speech(pcm, SR)
 
 
-def record_utterance(max_s: float = 15, silence_ms: int = 700, start_timeout_s: float = 6,
-                     level_cb=None, stop_flag: threading.Event | None = None) -> np.ndarray | None:
-    """Record from the default mic until the speaker stops (VAD). Returns float32 audio or None."""
-    import sounddevice as sd
+def listen(max_s: float = MAX_CLIP_S, silence_ms: int = 700, start_timeout_s: float = 6,
+           level_cb=None, stop_flag: threading.Event | None = None, pre_roll=None,
+           early_cb=None) -> tuple[np.ndarray | None, str | None]:
+    """Record one utterance from the shared mic stream (audio_hub) until ~700 ms of silence.
+    Returns (audio, None) or (None, reason) with reason in: mic, no_speech, too_quiet, stopped."""
+    from . import audio_hub
+    if audio_hub.ensure_source() is None:
+        return None, "mic"
     vad = VAD(2)
-    frame = int(SR * 0.03)  # 30 ms
-    buf: list[np.ndarray] = []
-    pre: list[np.ndarray] = []
-    started = False
-    silent = 0
-    t0 = time.time()
-    with sd.InputStream(samplerate=SR, channels=1, dtype="float32", blocksize=frame) as stream:
+    buf: list[np.ndarray] = list(pre_roll or [])
+    r = audio_hub.recent(0.6)
+    pre: list[np.ndarray] = [r[i:i + 480] for i in range(0, len(r) - 479, 480)]
+    early_sent = False
+    started, silent, t0, peak = bool(buf), 0, time.time(), 0.0
+    with audio_hub.Sub(480) as sub:
         while True:
             if stop_flag is not None and stop_flag.is_set():
-                return None
-            data, _ = stream.read(frame)
-            x = data[:, 0].copy()
+                return None, "stopped"
+            x = sub.read(timeout=2.0)
+            if x is None:
+                return None, "mic"
+            rms = float(np.sqrt(np.mean(x ** 2)))
+            peak = max(peak, rms)
             if level_cb:
-                level_cb(float(np.sqrt(np.mean(x ** 2))))
+                level_cb(rms)
             is_sp = vad.speech(x)
             if not started:
-                pre.append(x)
-                pre = pre[-10:]
+                pre = (pre + [x])[-10:]
                 if is_sp:
                     started = True
                     buf.extend(pre)
                 elif time.time() - t0 > start_timeout_s:
-                    return None
+                    return None, ("too_quiet" if 0.002 < peak < 0.01 else "no_speech")
                 continue
             buf.append(x)
             silent = 0 if is_sp else silent + 30
+            if is_sp:
+                early_sent = False
+            elif early_cb and not early_sent and silent >= 240:
+                early_sent = True  # speculative STT: usually done by the time the 700 ms rule ends the turn
+                early_cb(np.concatenate(buf), len(buf))
             if silent >= silence_ms or time.time() - t0 > max_s:
                 break
-    return np.concatenate(buf) if buf else None
+    return np.concatenate(buf), None
+
+
+def record_utterance(max_s: float = MAX_CLIP_S, silence_ms: int = 700, start_timeout_s: float = 6,
+                     level_cb=None, stop_flag: threading.Event | None = None) -> np.ndarray | None:
+    return listen(max_s, silence_ms, start_timeout_s, level_cb, stop_flag)[0]
