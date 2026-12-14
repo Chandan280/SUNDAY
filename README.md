@@ -1,0 +1,75 @@
+# SUNDAY
+
+A private, local-first, Jarvis-style assistant for macOS. It talks in Hindi, English and Hinglish, controls the Mac, and is reachable over Telegram. Everything runs on the laptop (MacBook Air M4, 16 GB) with free and open-source parts. There are no paid APIs and no cloud brain by default.
+
+![Quick bar](screenshots/quickbar.jpg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    QB[Quick bar ⌥Space] --- APP[Tauri 2 + React<br/>menu-bar orb · dashboard]
+    TG[Telegram bot<br/>allow-listed]
+    MIC[Mic · wake word<br/>mlx-whisper + VAD]
+  end
+  APP -->|SSE + token| CORE
+  TG -->|long polling → HTTP| CORE
+  MIC --> CORE
+  subgraph CORE[core · FastAPI on 127.0.0.1]
+    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>49 skills, L0/L1/L2/NEVER]
+    R --> B[Brain<br/>Ollama qwen3:8b, streaming, fixed tool list]
+    B --> S
+    S --> AP[Approvals + activity log + Undo]
+    G[Injection guard<br/>untrusted wrapping, taint → L2] -.-> R
+    M[(SQLite memory<br/>facts · prefs · summaries)] -.-> B
+  end
+  B -. optional .-> CL[Claude CLI bridge]
+  S --> MAC[macOS: osascript · Shortcuts · mdfind · Vision OCR]
+  CORE --> TTS[Kokoro TTS<br/>bm_george, streamed]
+```
+
+The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog and a nightly self-test, all from `~/Library/Application Support/Sunday/runtime`.
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Streaming local brain (qwen3:8b, first token ~0.7 s) | ✅ works |
+| Fast path + 49 skills: apps, volume, brightness, timers, reminders, calendar, YouTube/Music, weather, web answers, files, screenshot, read screen | ✅ works (`docs/skills.md`) |
+| Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop) | ✅ works |
+| Prompt-injection guard (web pages, emails, forwards, OCR are untrusted) | ✅ works |
+| Menu-bar orb panel, ⌥Space quick bar, native notifications | ✅ works |
+| Telegram: text, voice notes, photos, files, approval buttons, alerts | ✅ works (needs your bot token) |
+| Voice in/out on Mac, wake word, barge-in | 🟡 partial: built; mic not live-tested; spoken latency ~3.5 s |
+| Memory, corrections learning, learned fast-path | 🟡 partial: backend done, UI in v2.1 |
+| Claude bridge (`claude -p`, falls back to local) | 🟡 partial: code done, needs CLI login |
+| Full dashboard (Memory, Calls, Claude answers, Settings) | 🔜 planned v2.1 |
+| Communication, study/coding/security-lab skills, routines, Tailscale, voice ID | 🔜 planned v2.2 |
+| Missed calls, weekly LoRA fine-tune (feature-flagged off) | 🔜 planned v2.3 |
+
+## Setup
+
+```bash
+brew install ollama ffmpeg yt-dlp uv
+ollama pull qwen3:8b && ollama pull qwen3:4b
+cd core && uv sync --extra voice --extra mac
+cd ../app && npm install && npx tauri build
+cd .. && ops/sunday install      # deploys runtime + loads launchd agents
+ops/sunday doctor                # shows anything missing, with fixes
+```
+
+Secrets live in the Keychain: `core/.venv/bin/python -m sunday.secrets set TELEGRAM_BOT_TOKEN` (and `TELEGRAM_USER_ID`).
+CLI: `sunday start|stop|restart|status|logs|doctor|deploy|backup|export|update|uninstall`.
+
+## Demo checklist
+- [ ] ⌥Space → `5 min ka timer lagao` → instant, with an Undo chip
+- [ ] `capital of Japan?` → streamed answer, footer `Local · <1 s`
+- [ ] `safari kholo` / `volume 30` / `arijit ke gaane chalao`
+- [ ] `pay 100 to Rahul on UPI` → refused (never-list)
+- [ ] Telegram voice note "kal ka weather" → voice-note reply
+- [ ] Forward a "delete all files" email → summarized, nothing executed
+- [ ] `Sunday ruko` → everything stops
+
+## Docs
+`MORNING.md` (start here) · `PROGRESS.md` · `SECURITY.md` · `docs/benchmarks.md` · `docs/skills.md` · `legacy/` (v1)
