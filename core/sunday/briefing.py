@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from . import db
 
@@ -22,13 +23,28 @@ def _run(name: str, **args) -> str:
         return ""
 
 
+_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="brief")
+
+
+def _gather(calls: list[tuple[str, dict]], budget: float = 8.0) -> list[str]:
+    """Run parts in parallel; a part that is slow (e.g. Calendar waiting on a permission prompt) is skipped."""
+    futs = [_POOL.submit(_run, n, **a) for n, a in calls]
+    out = []
+    deadline = time.time() + budget
+    for f in futs:
+        try:
+            t = f.result(timeout=max(0.1, deadline - time.time()))
+        except Exception:
+            t = ""
+        if t and not t.lower().startswith(("no ", "koi ", "nothing")):
+            out.append(t.replace("\n", " "))
+    return out
+
+
 def morning() -> str:
     now = dt.datetime.now()
     parts = [f"Good {'morning' if now.hour < 12 else 'day'}, Chandan. It's {now:%A, %-d %B}."]
-    for name, args in (("weather", {}), ("calendar_events", {"day_offset": 0}), ("deadlines_list", {})):
-        t = _run(name, **args)
-        if t and not t.lower().startswith(("no ", "koi ")):
-            parts.append(t.replace("\n", " "))
+    parts += _gather([("weather", {}), ("calendar_events", {"day_offset": 0}), ("deadlines_list", {})])
     text = " ".join(parts)
     db.kv_set("briefing_today", {"ts": time.time(), "text": text})
     return text
@@ -42,9 +58,9 @@ def night() -> str:
     parts = [f"Good night, Chandan. Today I handled {done} actions for you."]
     if study > 60:
         parts.append(f"You studied {int(study // 3600)}h {int(study % 3600 // 60)}m.")
-    tom = _run("calendar_events", day_offset=1)
-    if tom and not tom.lower().startswith(("no ", "koi ", "nothing")):
-        parts.append("Tomorrow: " + tom.replace("\n", " "))
+    tom = _gather([("calendar_events", {"day_offset": 1})], budget=6.0)
+    if tom:
+        parts.append("Tomorrow: " + tom[0])
     dl = db.q("SELECT title FROM deadlines WHERE done=0 AND due BETWEEN ? AND ?", (time.time(), time.time() + 2 * 86400))
     if dl:
         parts.append("Due soon: " + ", ".join(d["title"] for d in dl) + ".")
