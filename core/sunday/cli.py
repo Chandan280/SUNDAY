@@ -285,13 +285,16 @@ def nightly() -> None:
         pass
     selftest()
     rotate_logs()
+    if config.load_settings().get("finetune") and time.localtime().tm_wday == 6:
+        from . import finetune
+        print(finetune.run())
 
 
 def export() -> None:
     """T5: export memory, routines, activity, expenses as JSON."""
     from . import db
     out = Path.cwd() / f"sunday-export-{time.strftime('%Y%m%d')}.json"
-    data = {t: db.q(f"SELECT * FROM {t}") for t in ("facts", "summaries", "routines", "actions", "expenses", "habits", "journal", "deadlines", "learned", "prefs")}
+    data = {t: db.q(f"SELECT * FROM {t}") for t in ("facts", "summaries", "routines", "actions", "expenses", "habits", "journal", "deadlines", "learned", "prefs", "timetable", "flashcards")}
     data["settings"] = config.load_settings()
     out.write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
     os.chmod(out, 0o600)
@@ -409,6 +412,16 @@ def voice_forget() -> int:
     return 0
 
 
+def finetune_cmd() -> int:
+    from . import finetune
+    a = sys.argv[2:]
+    if a[:1] == ["rollback"]:
+        print("now using:", finetune.rollback())
+        return 0
+    print(json.dumps(finetune.run(dry_run="--dry-run" in a), indent=1, default=str))
+    return 0
+
+
 def diag() -> int:
     sys.path.insert(0, str(CORE))
     from . import diag as d
@@ -418,7 +431,7 @@ def diag() -> int:
 def main() -> None:
     cmds = {"install": install, "deploy": lambda: 0 if deploy() else 1, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
             "doctor": doctor, "rotate-logs": rotate_logs, "watchdog": watchdog, "backup": backup,
-            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote, "diag": diag, "voice-enroll": voice_enroll, "voice-forget": voice_forget,
+            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote, "diag": diag, "finetune": finetune_cmd, "voice-enroll": voice_enroll, "voice-forget": voice_forget,
             "test": lambda: subprocess.call([str(PY), "-m", "pytest", "-q"], cwd=CORE),
             "e2e": lambda: subprocess.call([str(PY), "scripts/e2e.py"], cwd=CORE)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:

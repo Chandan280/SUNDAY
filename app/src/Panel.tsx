@@ -32,6 +32,8 @@ export function Panel() {
   const [st, setSt] = useState<Status | null>(null);
   const [settings, setSettings] = useState<any>(null);
   const [recent, setRecent] = useState<any[]>([]);
+  const [wakeName, setWakeName] = useState("Hey Sunday");
+  useEffect(() => { api("/v1/voice/state").then((v: any) => v?.wake && setWakeName(v.wake.replace(/\b\w/g, (c: string) => c.toUpperCase()))).catch(() => {}); }, []);
   const [err, setErr] = useState("");
 
   const refresh = async () => {
@@ -83,10 +85,9 @@ export function Panel() {
       </div>
       {settings && (
         <div className="col" style={{ gap: 2 }}>
-          <div className="toggle"><span>Wake word “Hey Sunday”</span><Switch on={settings.wake_word} onChange={(v) => patch({ wake_word: v })} /></div>
+          <div className="toggle"><span>Wake word “{wakeName}”</span><Switch on={settings.wake_word} onChange={(v) => patch({ wake_word: v })} /></div>
           <div className="toggle"><span>Meeting mode</span><Switch on={settings.meeting_mode} onChange={(v) => patch({ meeting_mode: v })} /></div>
           <div className="toggle"><span>Speak replies aloud</span><Switch on={settings.speak_replies} onChange={(v) => patch({ speak_replies: v })} /></div>
-          <div className="toggle"><span className={settings.missed_calls ? "" : "faint"}>Answer missed calls <span className="faint">(beta)</span></span><Switch on={settings.missed_calls} onChange={(v) => patch({ missed_calls: v })} /></div>
         </div>
       )}
       <div className="col" style={{ gap: 4 }}>
