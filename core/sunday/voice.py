@@ -72,6 +72,7 @@ def clean_for_speech(t: str) -> str:
 
 
 _SENT_END = re.compile(r"(.+?[.!?।]+)(\s+|$)", re.S)
+_CLAUSE_END = re.compile(r"(.{18,}?[,;:—–])(\s+)", re.S)  # first chunk only: start speaking at the first clause
 
 
 class Speaker:
@@ -79,6 +80,7 @@ class Speaker:
 
     def __init__(self) -> None:
         self.buf = ""
+        self._sent_any = False
         self.q: queue.Queue = queue.Queue()
         self.stop = threading.Event()
         self.playing = threading.Event()
@@ -91,6 +93,12 @@ class Speaker:
 
     def feed(self, tok: str) -> None:
         self.buf += tok
+        if not self._sent_any:
+            m = _CLAUSE_END.match(self.buf)
+            if m and not _SENT_END.match(self.buf[:m.end()]):
+                self.buf = self.buf[m.end():]
+                self._sent_any = True
+                self._synth_q.put(m.group(1))
         while True:
             m = _SENT_END.match(self.buf)
             if not m:
@@ -99,12 +107,14 @@ class Speaker:
             if len(sent) < 12 and m.end() >= len(self.buf):
                 break  # tiny ("Ok.") and nothing after it yet: wait to merge with the next sentence
             self.buf = self.buf[m.end():]
+            self._sent_any = True
             self._synth_q.put(sent)
 
     def flush(self) -> None:
         if self.buf.strip():
             self._synth_q.put(self.buf)
         self.buf = ""
+        self._sent_any = False
         self._synth_q.put(None)
 
     def cancel(self) -> None:

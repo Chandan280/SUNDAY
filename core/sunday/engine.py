@@ -15,6 +15,7 @@ Yields events: meta, token, action, approval, done.
 from __future__ import annotations
 
 import asyncio
+import logging
 import json
 import re
 import time
@@ -24,7 +25,9 @@ from . import approvals, brain, claude_bridge, config, control, db, learning, me
 from .context import Ctx
 from .guard import Turn, wrap
 from .secrets import redact
-from .skillkit import REGISTRY, Result, Skill, fast_match, llm_tools, load_all
+from .skillkit import REGISTRY, Result, Skill, fast_match, llm_tools, load_all, tool_schemas
+
+log = logging.getLogger("sunday")
 
 _STOP = re.compile(r"^\s*(?:hey\s+)?(?:sunday[,\s]*)?(?:stop|ruko|ruk jao|ruk ja|bas|bas karo|chup|cancel|"
                    r"cancel all|abort|रुको|बस|रुक जाओ)\s*(?:sunday)?[.!]*\s*$", re.I)
@@ -97,19 +100,23 @@ async def _phrase_with_llm(ctx: Ctx, question: str, raw: str, source: str, st: _
     """Untrusted/raw material → brain writes the answer. Data is wrapped, never instructions."""
     ctx.turn.taint(source)
     msgs = [{"role": "system", "content": persona.system_prompt("Chandan", voice)},
-            {"role": "user", "content": f"{persona.turn_context(ctx.lang, [], None)}\n{question}\n\n{wrap(source, raw)}"}]
-    async for ev in _stream_tokens(msgs, model, st, tools=None, max_tokens=350):
+            {"role": "user", "content": f"{persona.turn_context(ctx.lang, [], None, voice=voice)}\n{question}\n\n{wrap(source, raw)}"}]
+    # same tools as every other turn (cache prefix); any tool call here is ignored
+    async for ev in _stream_tokens(msgs, model, st, tools=tool_schemas(), max_tokens=90 if voice else 350):
         yield ev
 
 
 async def _stream_tokens(msgs: list[dict[str, Any]], model: str, st: _Stream,
                          tools: list[dict[str, Any]] | None, max_tokens: int = 400,
-                         calls_out: list | None = None) -> AsyncIterator[dict[str, Any]]:
+                         calls_out: list | None = None,
+                         stats_out: list | None = None) -> AsyncIterator[dict[str, Any]]:
     gen = control.generation()
     in_think = False
     async for ev in brain.stream_chat(msgs, model, tools=tools, max_tokens=max_tokens):
         if control.generation() != gen:
             return
+        if "done" in ev and stats_out is not None:
+            stats_out.append(ev["done"])
         if "tool_calls" in ev and calls_out is not None:
             calls_out.extend(ev["tool_calls"])
         tok = ev.get("token")
@@ -240,19 +247,21 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
     # summary is used only when there is no fresh history.
     hist = [{"role": m["role"], "content": m["text"][:200]} for m in memory.recent(session, 3)[:-1]
             if time.time() - (m.get("ts") or 0) < 600]
-    ctxline = persona.turn_context(lang, mems, None if hist else memory.latest_summary(session), fs)
+    ctxline = persona.turn_context(lang, mems, None if hist else memory.latest_summary(session), fs, voice=voice)
     user_msg = ctxline + "\n" + text + ("\n\n" + "\n\n".join(data_blocks) if data_blocks else "")
     msgs = [{"role": "system", "content": persona.system_prompt("Chandan", voice)}, *hist,
             {"role": "user", "content": user_msg}]
     tools = llm_tools()
-    tool_schemas = [s.schema() for s in tools]
+    schemas = tool_schemas()
+    stats: list[dict[str, Any]] = []
     try:
         for round_ in range(3):
             calls: list[dict[str, Any]] = []
-            async for ev in _stream_tokens(msgs, model, st, tools=tool_schemas if round_ < 2 else None,
-                                           calls_out=calls):
+            # tools are always sent (also on the last round) so the cached prefix never changes
+            async for ev in _stream_tokens(msgs, model, st, tools=schemas, calls_out=calls,
+                                           max_tokens=90 if voice else 400, stats_out=stats):
                 yield ev
-            if not calls:
+            if not calls or round_ == 2:
                 break
             msgs.append({"role": "assistant", "content": "", "tool_calls": calls})
             for c in calls[:3]:
@@ -286,7 +295,11 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
         yield _ev("meta", error=redact(str(e))[:200])
     if not st.parts:
         yield st.tok(ctx.t("Done.", "Ho gaya."))
-    yield st.done("Local", "llm", model=model, tools_offered=[s.name for s in tools])
+    pe = [s.get("prompt_eval_count") for s in stats]
+    pe_ms = [int((s.get("prompt_eval_duration") or 0) / 1e6) for s in stats]
+    log.info("llm turn model=%s rounds=%d prompt_tokens=%s prefill_ms=%s gen_tok=%s", model, len(stats), pe, pe_ms,
+             [s.get("eval_count") for s in stats])
+    yield st.done("Local", "llm", model=model, tools_offered=[s.name for s in tools], prefill_ms=pe_ms)
     memory.log_message(session, "assistant", st.text, "Local")
     _maybe_summarize(session, model)
 
@@ -407,7 +420,7 @@ async def prime() -> None:
     msgs = [{"role": "system", "content": persona.system_prompt("Chandan", False)},
             {"role": "user", "content": "hi"}]
     try:
-        async for _ in brain.stream_chat(msgs, model, tools=[s.schema() for s in llm_tools()], max_tokens=1):
+        async for _ in brain.stream_chat(msgs, model, tools=tool_schemas(), max_tokens=1):
             pass
     except Exception:
         pass

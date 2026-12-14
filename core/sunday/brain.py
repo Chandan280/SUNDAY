@@ -64,7 +64,21 @@ async def complete(prompt: str, model: str, system: str | None = None,
     return "".join(out).strip()
 
 
+_status_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
 async def status(model: str) -> dict[str, Any]:
+    """Cached 60 s: the app polls /v1/status often; Ollama shouldn't be hit every few seconds."""
+    import time
+    hit = _status_cache.get(model)
+    if hit and time.time() - hit[0] < 60 and hit[1].get("up"):
+        return hit[1]
+    r = await _status(model)
+    _status_cache[model] = (time.time(), r)
+    return r
+
+
+async def _status(model: str) -> dict[str, Any]:
     try:
         r = await client().get("/api/ps", timeout=2)
         loaded = [m["name"] for m in r.json().get("models", [])]

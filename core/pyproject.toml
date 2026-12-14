@@ -23,6 +23,8 @@ voice = [
   "mlx-whisper>=0.4",
   "kokoro-onnx>=0.4",
   "webrtcvad-wheels>=2.0",
+  "openwakeword>=0.6",
+  "onnxruntime>=1.17",
 ]
 mac = ["pyobjc-framework-Vision>=10", "pyobjc-framework-Quartz>=10"]
 
@@ -43,3 +45,6 @@ packages = ["sunday", "skills"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.uv]
+environments = ["sys_platform == 'darwin'"]

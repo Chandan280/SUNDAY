@@ -51,7 +51,7 @@ def stop_all(by: str = "user") -> dict:
 
 # ---------------- power (T6) ----------------
 _power_cache: tuple[float, dict] = (0.0, {})
-SMALL_MODEL = "qwen3:4b"
+SMALL_MODEL = "qwen3:4b-instruct-2507-q4_K_M"  # plain qwen3:4b ignores think:false (see docs/benchmarks.md)
 
 
 def power() -> dict:
@@ -67,6 +67,10 @@ def power() -> dict:
         th = subprocess.run(["/usr/bin/pmset", "-g", "therm"], capture_output=True, text=True, timeout=3).stdout
         # "No thermal warning level has been recorded" when fine
         info["thermal"] = bool(re.search(r"(?:CPU_Speed_Limit\s*=\s*(?:[1-8]?\d)\b)|warning level\s*=\s*[1-9]", th))
+        # 1 = normal, 2 = warn, 4 = critical: at critical, the 8b model would start swapping
+        mp = subprocess.run(["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True,
+                            text=True, timeout=3).stdout.strip()
+        info["mem_pressure"] = int(mp) if mp.isdigit() else None
     except Exception:
         pass
     _power_cache = (time.time(), info)
@@ -75,11 +79,13 @@ def power() -> dict:
 
 def low_power() -> bool:
     p = power()
-    return bool(p["thermal"] or (p["battery"] is not None and p["battery"] < 30 and not p["ac"]))
+    return bool(p["thermal"] or (p.get("mem_pressure") or 0) >= 4
+                or (p["battery"] is not None and p["battery"] < 30 and not p["ac"]))
 
 
 def brain_model() -> str:
     s = config.load_settings()
     if low_power():
-        return s.get("small_model") or SMALL_MODEL
+        sm = s.get("small_model") or SMALL_MODEL
+        return SMALL_MODEL if sm == "qwen3:4b" else sm
     return s["model"]

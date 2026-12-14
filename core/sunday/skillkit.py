@@ -236,7 +236,11 @@ def _build_vocab() -> None:
 
 
 _WSPELL = {"volyoom": "volume", "voloom": "volume", "yootyoob": "youtube", "yootyoobe": "youtube", "yutyub": "youtube",
-           "braitnes": "brightness", "braightnes": "brightness", "mujik": "music", "myoozik": "music"}
+           "braitnes": "brightness", "braightnes": "brightness", "mujik": "music", "myoozik": "music",
+           "opan": "open", "ople": "open", "ple": "play", "plee": "play", "lofee": "lofi", "lofy": "lofi", "musica": "music",
+           "saafaari": "safari", "safaari": "safari", "seti": "set", "taimar": "timer", "taaimar": "timer",
+           "minat": "minute", "minats": "minutes", "veather": "weather", "wedar": "weather", "rimaind": "remind",
+           "sam": "some", "end": "and", "yootyoob": "youtube", "spotifai": "spotify", "vhat": "what", "vot": "what"}
 _KAAM = re.compile(r"\b(volume|awaaz|aawaz|sound|brightness|roshni|light)( thoda| thodi| aur| zara)? kaam\b")
 
 
@@ -357,6 +361,39 @@ def select_tools(text: str, k: int = 8) -> list[Skill]:
 LLM_TOOLS = ["web_answer", "weather", "reminder_create", "calendar_events", "calendar_create", "timer_set",
              "file_find", "app_open", "music_play", "youtube_play", "read_screen", "remember",
              "volume_set", "volume_change", "music_control", "music_mood"]
+
+
+# Short descriptions for the LLM tool list: every token here is in the cached prefix, and a cold
+# prefill costs ~6 ms/token on the M4, so these stay terse. Full descriptions remain in docs/skills.md.
+LLM_DESC = {
+    "web_answer": "Web search. ONLY for live/recent info (news, scores, prices) or if he says search.",
+    "weather": "Weather today/tomorrow.", "reminder_create": "Apple Reminder. at=YYYY-MM-DDTHH:MM or in_minutes.",
+    "calendar_events": "Calendar events. day_offset 0=today 1=tomorrow.", "calendar_create": "Add calendar event. start=YYYY-MM-DDTHH:MM.",
+    "timer_set": "Countdown timer.", "file_find": "Find his files by name/type/recency.", "app_open": "Open a Mac app.",
+    "music_play": "Play a song/artist/playlist.", "youtube_play": "Play on YouTube.", "read_screen": "Read text on screen.",
+    "remember": "Save a fact about him.", "volume_set": "Set volume 0-100.", "volume_change": "Volume up/down by delta.",
+    "music_control": "Playback control.", "music_mood": "Play music for a mood (lofi, chill, gym, sad...).",
+}
+_DROP_PARAMS = {"youtube_play": {"browser"}, "music_play": {"app"}, "file_find": {"days"}}
+
+
+def _compact_param(p: dict[str, Any]) -> dict[str, Any]:
+    out = {"type": p.get("type", "string")}
+    if p.get("enum") and len(p["enum"]) <= 10:
+        out["enum"] = [e for e in p["enum"] if e != ""]
+    return out
+
+
+def tool_schemas() -> list[dict[str, Any]]:
+    """Compact, deterministic schemas for the LLM (byte-identical every call: cache prefix)."""
+    out = []
+    for s in llm_tools():
+        drop = _DROP_PARAMS.get(s.name, set())
+        props = {k: _compact_param(v) for k, v in s.params.items() if k not in drop}
+        out.append({"type": "function", "function": {
+            "name": s.name, "description": LLM_DESC.get(s.name, s.description[:80]),
+            "parameters": {"type": "object", "properties": props, "required": [r for r in s.required if r not in drop]}}})
+    return out
 
 
 def llm_tools() -> list[Skill]:

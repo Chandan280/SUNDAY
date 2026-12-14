@@ -55,7 +55,7 @@ DEFAULTS: dict[str, Any] = {
     #  "tools": {"read_file": "auto", "write_file": "approve"}}
     "mcp_servers": [],
     "location": {"name": "Dehradun", "lat": 30.3165, "lon": 78.0322},
-    "small_model": "qwen3:4b",
+    "small_model": "qwen3:4b-instruct-2507-q4_K_M",
     "speaker_id": False,
     "tailscale": False,
     "watch_sites": ["https://bunkr.co.in"],
