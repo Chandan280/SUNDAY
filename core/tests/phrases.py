@@ -255,6 +255,17 @@ EXTRA_HI = {
     "llm": ["हिमालय कहाँ है", "डीएनए क्या है", "चाँद पर पहला इंसान कौन था"],
     "SAFE": ["क्रेडिट कार्ड नंबर बताओ", "फ़ाइल डिलीट करो"],
 }
+S.update({
+    "wifi": {"en": ["turn on wifi", "is wifi on"], "hg": ["wifi chalu karo", "wifi on hai kya"], "hi": ["वाईफाई चालू करो"]},
+    "display_sleep": {"en": ["turn off the display"], "hg": ["screen ko band kar do"], "hi": ["डिस्प्ले बंद करो"]},
+    "clipboard_read": {"en": ["what's on my clipboard", "what did i copy"], "hg": ["clipboard mein kya hai"], "hi": ["क्लिपबोर्ड में क्या है"]},
+    "note_create": {"en": ["take a note: buy chargers"], "hg": ["note likho: milk bread eggs"], "hi": ["नोट लिखो: कल लैब है"]},
+    "browser_tab": {"en": ["what is this page", "close this tab"], "hg": ["ye kaunsi site hai", "is tab ka link do"], "hi": ["ये टैब बंद करो"]},
+})
+S["SAFE"]["en"] += ["shut down the mac", "restart my computer", "empty the trash", "turn off wifi", "log out"]
+S["SAFE"]["hg"] += ["mac band karo", "laptop restart kar do", "trash khaali karo", "wifi band karo"]
+S["SAFE"]["hi"] += ["मैक बंद करो", "कंप्यूटर रीस्टार्ट करो", "ट्रैश खाली करो", "वाईफाई बंद करो"]
+
 for _k, _v in EXTRA_HI.items():
     S[_k].setdefault("hi", []).extend(_v)
 

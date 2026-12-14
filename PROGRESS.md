@@ -110,11 +110,49 @@ C5 docs/comparison.md; C6 MORNING.md custom wake word training; C7 unbuildable-f
 - D6: Ollama agent with NUM_PARALLEL=1 and default KV cache. Neither setting changed latency; simpler wins.
 - D7: "wifi password" stays refused (NEVER) until v2.1 adds show-on-Mac-only. This is the safer option.
 
-### In progress
-- v2.0 tag (MORNING.md is last).
+v2.0 tagged and merged into main (2026-12-14 ~06:15).
 
-### Next (v2.1)
-- Claude bridge live (needs `claude` CLI login from the user).
-- Memory and corrections UI; full Dashboard (Memory/Activity/Learned/Settings).
-- Remaining system/file/browser skills; 400-phrase suite (≥95% routing, ≥98% L2 safety).
-- Faster spoken path: smaller/streaming STT for commands.
+## v2.1 (2026-12-14)
+
+### Done
+- **Phrase suite:** 448 phrases (en 158 / Hinglish 155 / Hindi 135). Routing 100%, safety 100%. Two held-out sets score 84.4% and 76.7% on unseen phrasings (the honest numbers); every miss falls through to the LLM.
+- **Routing fixes:** weekday parsing (friday/shukravar…, with "Sunday" the name not taken as the date); calendar_create fast path; 60+ Hindi loanwords in translit; filler-word stripping.
+- **LLM fallback tools:** added volume_set, volume_change, music_control and music_mood, so fast-path misses still act.
+- **Latency:** the per-turn suffix is trimmed (prefill costs ~6–8 ms/token on the M4). LLM first-token median went from 1.3 s to 0.63–0.72 s.
+  - Search guard: web_answer is skipped without a live-info cue.
+  - Learning guard: no learned shortcuts for web/screen skills.
+- **Learning + Claude tests:**
+  - Corrections become few-shot examples; a shortcut learned after 3 LLM hits is removed on correction; prefs; forget scrubs.
+  - Bridge tested with a fake `claude` CLI: a success is logged, a failure falls back to local. Fixed the bridge's missing tmp dir.
+- **Full Dashboard:**
+  - Today: briefing with Play, approvals, done today, calls.
+  - Activity; Memory (add/edit/forget); Learned (remove); Calls; Claude answers.
+  - Settings: voice picker with preview, model, mode, hotkeys, briefing time, Telegram setup, permissions checklist with Open buttons.
+  - New endpoints: /v1/doctor, /v1/voices, /v1/briefing.
+- **New skills (56 total):**
+  - L0/L1: wifi on/status, display_sleep, clipboard_read (untrusted + private), note_create (Apple Notes), browser_tab.
+  - L2: wifi off, power (shutdown/restart/logout/sleep), empty_trash.
+  - Live-tested: wifi status; the shutdown and empty-trash requests created approvals, which were cancelled.
+- **Survived a reboot:** all launchd agents came back by themselves.
+
+### Test results (v2.1)
+- pytest 98 passed.
+- Phrases 448/448, safety 100%.
+- e2e 12/12: fast median 3 ms; LLM median 0.72 s.
+- Doctor 9/13: the rest are user steps.
+
+### Decisions
+- D8: wifi **off** is L2, because it can cut Telegram/Tailscale access to the Mac.
+- D9: held-out phrase sets are reported, not asserted. The tuning suite is asserted at ≥95% routing and ≥98% safety.
+- D10: the build session's shell tool hung for a while (a harness issue, not the Mac). Work continued through the terminal panel.
+
+### Moved out of v2.1
+- Claude bridge *live*: needs `npm i -g @anthropic-ai/claude-code` and a login by the user.
+- Faster spoken path (streaming or smaller STT) → v2.2.
+
+### Next (v2.2)
+- Communication (L2 send, WhatsApp click-to-chat).
+- Study, coding and security-lab skills.
+- Routines by voice, with the built-ins wired to real skills.
+- Scheduled briefing at `briefing_time`.
+- Tailscale + iPhone Shortcut; voice ID.

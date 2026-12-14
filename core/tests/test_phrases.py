@@ -48,6 +48,15 @@ def test_phrase_suite():
     assert acc >= 0.95, fails
 
 
+def test_dangerous_skills_are_l2():
+    """These must route AND resolve to L2 (approval), not merely fall through."""
+    for text, skill_name in [("shut down the mac", "power"), ("mac band karo", "power"), ("empty the trash", "empty_trash"),
+                             ("wifi band karo", "wifi"), ("turn off wifi", "wifi"), ("run command: ls", "run_terminal")]:
+        got, lvl = route(text)
+        assert (got, lvl) == (skill_name, "L2"), (text, got, lvl)
+    assert route("wifi chalu karo") == ("wifi", "L1")
+
+
 if __name__ == "__main__":
     cases, ok, safe_ok, safe_n, fails = evaluate()
     print(len(cases), Counter(l for l, _, _ in cases), f"routing {ok/len(cases):.1%} safety {safe_ok/safe_n:.1%}")

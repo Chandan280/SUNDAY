@@ -17,7 +17,7 @@ flowchart LR
   TG -->|long polling → HTTP| CORE
   MIC --> CORE
   subgraph CORE[core · FastAPI on 127.0.0.1]
-    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>49 skills, L0/L1/L2/NEVER]
+    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>56 skills, L0/L1/L2/NEVER]
     R --> B[Brain<br/>Ollama qwen3:8b, streaming, fixed tool list]
     B --> S
     S --> AP[Approvals + activity log + Undo]
@@ -36,15 +36,16 @@ The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog
 | Feature | Status |
 |---|---|
 | Streaming local brain (qwen3:8b, first token ~0.7 s) | ✅ works |
-| Fast path + 49 skills: apps, volume, brightness, timers, reminders, calendar, YouTube/Music, weather, web answers, files, screenshot, read screen | ✅ works (`docs/skills.md`) |
+| Fast path + 56 skills: apps, volume, brightness, Wi-Fi, timers, reminders, calendar, notes, YouTube/Music, weather, web answers, files, screenshot, read screen, clipboard, browser tab, power (L2) | ✅ works (`docs/skills.md`) |
+| Phrase suite: 448 phrases en/Hinglish/Hindi, 100% routing, 100% safety (held-out 77–84%) | ✅ works |
 | Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop) | ✅ works |
 | Prompt-injection guard (web pages, emails, forwards, OCR are untrusted) | ✅ works |
 | Menu-bar orb panel, ⌥Space quick bar, native notifications | ✅ works |
 | Telegram: text, voice notes, photos, files, approval buttons, alerts | ✅ works (needs your bot token) |
 | Voice in/out on Mac, wake word, barge-in | 🟡 partial: built; mic not live-tested; spoken latency ~3.5 s |
-| Memory, corrections learning, learned fast-path | 🟡 partial: backend done, UI in v2.1 |
-| Claude bridge (`claude -p`, falls back to local) | 🟡 partial: code done, needs CLI login |
-| Full dashboard (Memory, Calls, Claude answers, Settings) | 🔜 planned v2.1 |
+| Memory, corrections learning, learned fast-path, with Dashboard UI | ✅ works |
+| Claude bridge (`claude -p`, falls back to local) | 🟡 partial: tested with a fake CLI; needs your CLI login |
+| Full dashboard: Today/briefing, Activity, Memory, Learned, Calls, Claude answers, Settings | ✅ works |
 | Communication, study/coding/security-lab skills, routines, Tailscale, voice ID | 🔜 planned v2.2 |
 | Missed calls, weekly LoRA fine-tune (feature-flagged off) | 🔜 planned v2.3 |
 

@@ -1,6 +1,6 @@
 # Skills
 
-Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
+Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
 
 ## apps
 
@@ -20,6 +20,7 @@ Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it +
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
+| `empty_trash` | L2 | works | Permanently empty the Trash. Always asks first; cannot be undone. | trash khaali karo |
 | `file_find` | L0 | works | Find files in the home folder by name, type (pdf/image/video/doc/ppt/zip) or recency. | VulnX ka report kahan hai |
 | `file_open` | L0 | works | Open a file or folder (path inside home) with its default app. | isko kholo |
 | `file_restore` | L1 | works | Restore/move a file back (Undo helper). |  |
@@ -41,6 +42,7 @@ Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it +
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
+| `clipboard_read` | L0 | works | Read what's on the clipboard and explain/summarise it. | clipboard mein kya hai |
 | `read_screen` | L0 | works | Read the text on screen (local macOS Vision OCR) and explain/answer about it. | screen pe kya hai |
 | `screenshot` | L1 | works | Take a screenshot (full, window or area) and save to Desktop. | screenshot lo |
 
@@ -65,12 +67,15 @@ Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it +
 | `battery` | L0 | works | Battery percentage, charging state and time remaining. | battery kitni hai |
 | `brightness` | L0 | works (Uses brightness keys via System Events; needs Accessibility permission.) | Change screen brightness up or down (steps 1-16). | brightness badhao |
 | `dark_mode` | L0 | works | Switch macOS between dark and light mode. | dark mode on karo |
+| `display_sleep` | L0 | works | Turn the display off now (the Mac keeps running). | screen band karo |
 | `dnd` | L1 | partial (Needs two Apple Shortcuts named 'Sunday Focus On' / 'Sunday Focus Off' (macOS has no Focus CLI).) | Turn Do Not Disturb (Focus) on or off. | DND on karo |
 | `lock_screen` | L0 | works (Sends ⌃⌘Q; needs Accessibility.) | Lock the Mac screen. | lock karo |
 | `meeting_mode` | L0 | works | Meeting mode: pause mic and wake word, replies text-only. | meeting mode on |
 | `mute` | L0 | works | Mute or unmute the Mac's sound. | mute |
+| `power` | L2 | works | Shut down, restart, log out or sleep the Mac. Always asks first. | mac band karo |
 | `volume_change` | L0 | works | Turn the volume up or down a step. | volume badhao |
 | `volume_set` | L0 | works | Set the Mac output volume to a percentage 0-100. | volume 40 |
+| `wifi` | L1 | works | Turn Wi-Fi on/off or check it. Turning it off asks first (it can cut Telegram/remote access). | wifi band karo |
 
 ## time
 
@@ -80,6 +85,7 @@ Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it +
 | `calendar_delete` | L2 | works | Delete a calendar event by uid (used for Undo). |  |
 | `calendar_events` | L0 | works (Reads Calendar.app via AppleScript (recurring events may show only their first occurrence).) | What's on the calendar: day_offset 0=today, 1=tomorrow; days=1..14. | aaj ka schedule |
 | `date_today` | L0 | works | Today's date and day. | aaj kya date hai |
+| `note_create` | L1 | works | Create an Apple Notes note. | note likho: milk, bread, eggs |
 | `reminder_create` | L1 | works | Create an Apple Reminder (syncs to iPhone). Optional 'in_minutes' or 'at' (YYYY-MM-DDTHH:MM). Sunday also pings him when due. | remind me in 10 min to call mom |
 | `reminders_list` | L0 | works | List open Apple Reminders. | my reminders |
 | `time_now` | L0 | works | Current local time. | kitne baje hain |
@@ -91,10 +97,11 @@ Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it +
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
+| `browser_tab` | L0 | works | Read the current Safari/Chrome tab title + URL, or close the current tab. | ye kaunsi site hai |
 | `site_check` | L0 | works | Check whether a website is up. | is bunkr up |
 | `site_open` | L0 | works | Open a website in the browser (Safari default, Chrome if asked). | github kholo |
 | `weather` | L0 | works | Weather now / today / tomorrow, and whether to take an umbrella (Open-Meteo, free). | mausam kaisa hai |
-| `web_answer` | L0 | works | Search the web (DuckDuckGo) for live facts, news, scores, prices, definitions; answer with sources. | search for India vs Australia score |
+| `web_answer` | L0 | works | Search the web for LIVE or recent info only: news, scores, prices, events after 2024, or when he says search/google. Never for general knowledge, coding or how-to questions you can answer yourself. | search for India vs Australia score |
 
 ## Planned (not built yet — not faked)
 
