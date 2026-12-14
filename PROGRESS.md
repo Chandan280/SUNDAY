@@ -87,12 +87,34 @@ C5 docs/comparison.md; C6 MORNING.md custom wake word training; C7 unbuildable-f
   better, keep last 3 adapters, rollback; log in docs/learning.md.
 - L5 Never train on forgotten content; deleting memory removes it from future datasets.
 
-## Status
-### Done
-- Repo bootstrap, v1-final tag, v2 branch, legacy/ move
+## Status (updated 2026-12-14 06:10)
+
+### Done — v2.0 MVP
+- core: FastAPI on 127.0.0.1:8765 with token, Host allow-list and strict CORS; SSE streaming; qwen3:8b with keep_alive -1 and prefix cache primed.
+- Fast path plus 49 skills (docs/skills.md); approvals L0/L1/L2/NEVER; taint guard; kill switch; Undo; ~10-min context.
+- Voice: Hinglish Whisper STT (file and mic code), Kokoro bm_george TTS streamed in sentences, wake word via whisper-tiny with barge-in. Mic is untested live: TCC prompt pending.
+- Telegram bot: allow-list, text/voice/photo/doc, approval buttons, event push. Tested against a mocked Telegram API; needs a real token from the user.
+- Tauri app (Sunday.app): menu-bar orb panel, ⌥Space quick bar, minimal dashboard. Verified in the browser pane.
+- ops: launchd agents core/telegram/ollama/app/awake(caffeinate -i -s)/watchdog/nightly, all loaded and running.
+  - Agents run from `~/Library/Application Support/Sunday/runtime` (`sunday deploy`), because background processes reading ~/Desktop hang on a TCC prompt.
+- docs/benchmarks.md (models, latency, voice), docs/skills.md (generated), SECURITY.md.
+
+### Test results (2026-12-14)
+- pytest: 87 passed (router, memory, approvals, guard, Telegram allow-list).
+- e2e against the live launchd core: 12/12. Fast path median 3 ms; LLM first token 0.64–0.83 s for a single question, 1.2–1.4 s in a long session.
+- `sunday doctor`: 7/13. Every failure is a user-only step: Telegram token/ID, Automation/Accessibility/Screen Recording, optional Claude CLI.
+
+### Decisions
+- D4: launchd jobs run from a deployed runtime copy in App Support (TCC-safe). Edit in the repo, then `sunday deploy && sunday restart`.
+- D5: blocking work (skills, folder watchers) runs in threads, so a pending permission prompt can't freeze the API.
+- D6: Ollama agent with NUM_PARALLEL=1 and default KV cache. Neither setting changed latency; simpler wins.
+- D7: "wifi password" stays refused (NEVER) until v2.1 adds show-on-Mac-only. This is the safer option.
 
 ### In progress
-- core
+- v2.0 tag (MORNING.md is last).
 
-### Next
-- see plan
+### Next (v2.1)
+- Claude bridge live (needs `claude` CLI login from the user).
+- Memory and corrections UI; full Dashboard (Memory/Activity/Learned/Settings).
+- Remaining system/file/browser skills; 400-phrase suite (≥95% routing, ≥98% L2 safety).
+- Faster spoken path: smaller/streaming STT for commands.
