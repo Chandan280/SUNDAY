@@ -246,6 +246,8 @@ def _run() -> None:
             set_state("idle", level=0.0, error="mic: " + (audio_hub.STATS.get("local_error") or "no audio"))
             time.sleep(1.0)
             continue
+        if (STATE.get("error") or "").startswith("mic:"):
+            STATE["error"] = None   # audio is flowing again
         try:
             triggered = _listen_now.is_set()
             if not triggered and active and wake is not None:
