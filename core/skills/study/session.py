@@ -42,18 +42,20 @@ START = skill(
     examples=["padhai shuru karo", "start studying dbms", "pomodoro start karo"],
     params={"subject": S, "pomodoro": B}, level="L0", priority=30,
     patterns=[r"(?:start|begin) (?:a )?(?P<p>pomodoro)", r"(?P<p>pomodoro)(?: (?:start|shuru|chalu))?(?: {DO})?",
+              r"(?:25 ?(?:min|minute|minutes) (?:ka |ki )?)?(?P<p>pomodoro) (?:lagao|laga do|chalao|set karo)",
+              r"(?:let'?s|lets|time to) study(?: now)?", r"(?:main |mai )?padhai kar(?:ne)? (?:raha|rahi|ja raha|ja rahi) (?:hoon|hu|hun)(?: ab)?",
               r"(?:start studying|study session start|padhai shuru)(?: (?:karo|kar do|kardo))?(?: (?P<s>[a-z ]{2,30}))?"],
     parse=lambda m, c: {"subject": (m.groupdict().get("s") or "").strip(), "pomodoro": bool(m.groupdict().get("p"))})
 STOP = skill(
     "study_stop", "study", "Stop the current study session and report its length.", _stop,
     examples=["padhai khatam", "stop studying", "study session band karo"],
     level="L0", priority=30,
-    patterns=[r"(?:stop studying|end (?:the )?study session|padhai (?:khatam|band|ho gayi)|study session (?:band|stop|khatam))(?: {DO})?"])
+    patterns=[r"(?:stop studying|done studying(?: for (?:today|now))?|end (?:the )?study session|padhai (?:khatam|band|ho gayi)|study session (?:band|stop|khatam))(?: {DO})?"])
 STATS = skill(
     "study_stats", "study", "How long he studied today or this week.", _stats,
     examples=["aaj kitna padha", "how much did I study today", "is hafte kitna padha"],
     params={"days": {"type": "integer", "minimum": 1, "maximum": 31}}, level="L0", priority=30,
-    patterns=[r"(?:aaj|today)? ?kitna padha(?: maine)?(?: aaj)?", r"how (?:much|long) did i study(?: (?P<w>this week)| today)?",
+    patterns=[r"(?:aaj|today)? ?(?:kitna|kitni der|kitne ghante) padha(?: maine| main)?(?: aaj)?", r"how (?:much|long) did i study(?: (?P<w>this week)| today)?",
               r"(?P<w>is hafte|this week) kitna padha"],
     parse=lambda m, c: {"days": 7 if m.groupdict().get("w") else 1})
 SKILL = START

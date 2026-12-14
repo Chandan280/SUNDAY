@@ -38,5 +38,6 @@ SKILL = skill(
     patterns=[r"whatsapp (?:pe|par|on) (?P<to>[a-z][a-z .]{0,30}?) ko (?:bolo|message karo|msg karo|likho)(?: ki)?\s*(?P<text>.*)",
               r"(?P<to>[a-z][a-z .]{0,30}?) ko whatsapp (?:karo|kardo|pe bolo|message karo)(?: ki)?\s*(?P<text>.*)",
               r"(?:open )?whatsapp chat with (?P<to>[a-z][a-z .]{0,30}?)(?: saying (?P<text>.+))?",
+              r"send (?:a )?whatsapp(?: message)? to (?P<to>[a-z][a-z .]{0,30}?)(?: saying (?P<text>.+))?",
               r"whatsapp (?P<to>[a-z][a-z .]{0,30}?) (?P<text>.+)"],
     parse=_parse, summary=lambda a: f"Open WhatsApp chat with {a.get('to')}: “{a.get('text')}”")

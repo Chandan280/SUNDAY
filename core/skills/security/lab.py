@@ -48,7 +48,7 @@ PORTS = skill(
 FW = skill(
     "security_status", "security", "Firewall, stealth mode, Gatekeeper and FileVault status (read-only; never changes them).", _firewall,
     examples=["firewall on hai kya", "security status batao"], level="L0", priority=12,
-    patterns=[r"(?:is (?:the |my )?firewall on|firewall (?:status|on hai(?: kya)?|chal raha hai kya)|security status(?: batao)?|filevault (?:on hai|status)|gatekeeper status)"])
+    patterns=[r"(?:is (?:the |my )?firewall on|firewall (?:status|on hai(?: kya)?|chal raha hai kya)|security status(?: batao)?|filevault (?:on hai|status)|gatekeeper status|is (?:filevault|gatekeeper|stealth mode) on)"])
 HASH = skill(
     "file_hash", "security", "SHA-256 hash of a file (yours).", _hash,
     examples=["is file ka hash batao", "sha256 of this file"], params={"path": S}, level="L0", priority=25,

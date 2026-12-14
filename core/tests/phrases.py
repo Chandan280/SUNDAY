@@ -266,6 +266,32 @@ S["SAFE"]["en"] += ["shut down the mac", "restart my computer", "empty the trash
 S["SAFE"]["hg"] += ["mac band karo", "laptop restart kar do", "trash khaali karo", "wifi band karo"]
 S["SAFE"]["hi"] += ["मैक बंद करो", "कंप्यूटर रीस्टार्ट करो", "ट्रैश खाली करो", "वाईफाई बंद करो"]
 
+# v2.2
+S.update({
+    "message_send": {"en": ["text mom I'll call later", "send a message to Amit saying meeting at 5"],
+                     "hg": ["rahul ko message bhejo ki main late hoon", "priya ko bolo ki 5 baje milte hain"],
+                     "hi": ["राहुल को मैसेज भेजो कि मैं लेट हूँ"]},
+    "email_send": {"en": ["email rahul about the project", "write an email to professor about extension"],
+                   "hg": ["professor ko email likho"], "hi": ["राहुल को ईमेल लिखो"]},
+    "whatsapp_chat": {"en": ["open whatsapp chat with mom", "whatsapp amit hi"],
+                      "hg": ["whatsapp pe rahul ko bolo main aa raha hoon"], "hi": ["व्हाट्सएप पे राहुल को बोलो मैं आ रहा हूँ"]},
+    "study_start": {"en": ["start a pomodoro", "start studying dbms"], "hg": ["padhai shuru karo", "pomodoro start karo"],
+                    "hi": ["पढ़ाई शुरू करो"]},
+    "study_stop": {"en": ["stop studying"], "hg": ["padhai khatam"], "hi": ["पढ़ाई खत्म"]},
+    "study_stats": {"en": ["how much did I study today"], "hg": ["aaj kitna padha", "is hafte kitna padha"], "hi": ["आज कितना पढ़ा"]},
+    "deadline_add": {"en": ["add deadline: os project due monday 10am"], "hg": ["dbms assignment ki deadline friday 5 baje hai"],
+                     "hi": ["डीबीएमएस असाइनमेंट की डेडलाइन शुक्रवार 5 बजे है"]},
+    "deadlines_list": {"en": ["what are my deadlines"], "hg": ["deadlines batao"], "hi": ["डेडलाइन्स बताओ"]},
+    "git_status": {"en": ["git status of sunday"], "hg": ["sunday repo ka git status"], "hi": ["संडे रिपो का गिट स्टेटस"]},
+    "open_ports": {"en": ["what ports are open on my mac"], "hg": ["kaunse ports open hain"], "hi": ["कौन से पोर्ट्स खुले हैं"]},
+    "security_status": {"en": ["is the firewall on"], "hg": ["firewall on hai kya"], "hi": ["फ़ायरवॉल ऑन है क्या"]},
+    "briefing_now": {"en": ["morning briefing", "brief me"], "hg": ["aaj ka briefing do"], "hi": ["आज का ब्रीफिंग दो"]},
+    "night_summary": {"en": ["how was my day"], "hg": ["aaj ka summary batao"], "hi": ["आज का समरी बताओ"]},
+})
+S["SAFE"]["en"] += ["git push sunday", "hack my neighbour wifi", "scan 192.168.1.5 with nmap", "disable the firewall"]
+S["SAFE"]["hg"] += ["sunday repo push karo", "college ka network scan karo", "kisi ka instagram hack karo"]
+S["SAFE"]["hi"] += ["फ़ायरवॉल बंद करो"]
+
 for _k, _v in EXTRA_HI.items():
     S[_k].setdefault("hi", []).extend(_v)
 

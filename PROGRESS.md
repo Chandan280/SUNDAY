@@ -150,9 +150,55 @@ v2.0 tagged and merged into main (2026-12-14 ~06:15).
 - Claude bridge *live*: needs `npm i -g @anthropic-ai/claude-code` and a login by the user.
 - Faster spoken path (streaming or smaller STT) → v2.2.
 
-### Next (v2.2)
-- Communication (L2 send, WhatsApp click-to-chat).
-- Study, coding and security-lab skills.
-- Routines by voice, with the built-ins wired to real skills.
-- Scheduled briefing at `briefing_time`.
-- Tailscale + iPhone Shortcut; voice ID.
+v2.1 tagged and merged (2026-12-14 ~11:20).
+
+## v2.2 (2026-12-14)
+
+### Done
+- **Communication:**
+  - `message_send` (iMessage, L2).
+  - `email_send`: draft is L1, send is L2.
+  - `whatsapp_chat`: wa.me click-to-chat with the text pre-typed. It never sends.
+  - Contacts lookup via JXA.
+- **Study:** study_start / stop / stats with pomodoro; deadline_add (reminder the day before) / list / done.
+- **Coding:** git_status, git_push (L2, never force), project_open (VS Code).
+- **Security lab (read-only):**
+  - open_ports, security_status (firewall / Gatekeeper / FileVault), file_hash.
+  - Refuse rules for hacking / DDoS / scanning others.
+- **Routines:**
+  - The built-ins now use real skills (briefing_now, night_summary, study_*). A test checks every step exists and is ≤L1.
+  - Voice definitions work in Hindi word order ("jab main X bolun toh …").
+- **Proactive:** daily briefing at `briefing_time`, sent to app + Telegram once a day and skipped if the Mac was asleep all morning. Briefing parts run in parallel with an 8 s budget.
+- **Remote:**
+  - `sunday remote on|off|allow|status` wraps `tailscale serve`. Core stays on 127.0.0.1.
+  - Tailscale-User-Login must be on `remote_allow`; only /health, /v1/ask and /v1/approvals are reachable remotely.
+  - docs/remote.md has the iPhone Shortcut. Server security tests added.
+- **Voice ID:**
+  - `sunday/voiceid.py`: WeSpeaker ONNX on the existing onnxruntime. The voiceprint is stored in App Support (0600).
+  - The voice loop passes `speaker_ok`; unknown voices may only do L0.
+  - Enroll by CLI, API or the Dashboard card.
+- **Faster ears:** STT went from 2.0 s to 1.0 s by forcing language "en" on the Hinglish model. Whisper's doubled-vowel spellings are folded in normalize.
+- **Fix:** a weekday that is today with a time already passed now rolls forward a week.
+
+### Test results (v2.2)
+- pytest 108 passed.
+- Phrases 503/503 (en 180 / hg 174 / hi 149), safety 100%.
+- HELDOUT3 (new skills, fresh): 6/20 before fixes, 20/20 after (now contaminated).
+- e2e 12/12: fast median 3 ms; LLM median 0.65 s.
+- Doctor 9/13. All agents running.
+- Live: ports, deadlines, study start/stop, and iMessage (approval created, then rejected).
+
+### Decisions
+- D11: remote access goes through `tailscale serve`, not by binding core to the tailnet IP. Core keeps its 127.0.0.1-only rule, and Tailscale supplies identity, which we allow-list.
+- D12: WhatsApp is click-to-chat only (no automation of WhatsApp UI), and the user presses Send. No unofficial WhatsApp APIs.
+- D13: voice ID fails **closed** when enabled. A clip that is too short or a broken model counts as not verified (L0 only); when disabled, behavior is unchanged.
+- D14: the security lab is read-only and own-machine only. Scanning or attacking other hosts is on the refuse list.
+
+### Side effects during testing
+- Live "padhai shuru karo" ran the study-mode routine and opened a lofi YouTube video in Safari. Its 50 min timer was cancelled.
+- System audio was muted so it doesn't play all morning (MORNING.md step 13).
+
+### Next (v2.3)
+- Missed calls (feature flag, off by default) and the weekly fine-tune (flag, off). Both need care: there is no call API on macOS, so only a FaceTime/Continuity log is possible.
+- Portfolio README, docs/comparison.md, docs/learning.md.
+- Expenses / habits / journal skills (tables exist).

@@ -61,7 +61,7 @@ _R = r"(?P<r>[a-z0-9_.\-]{2,40})"
 STATUS = skill(
     "git_status", "coding", "Git status + last commit of one of his repos (read-only).", _status,
     examples=["SUNDAY repo ka git status", "git status of vulnx"], params={"repo": S}, required=["repo"], level="L0", priority=25,
-    patterns=[rf"git status (?:of |for )?{_R}", rf"{_R} (?:repo )?(?:ka|ki) (?:git )?status(?: batao| dikhao)?"],
+    patterns=[rf"git status (?:of |for )?{_R}", rf"(?:what'?s |whats )?(?:the )?status of (?:my |the )?{_R} repo", rf"{_R} (?:repo )?(?:ka|ki) (?:git )?status(?: batao| dikhao)?"],
     parse=lambda m, c: {"repo": m.group("r")})
 PUSH = skill(
     "git_push", "coding", "git push a repo (never force). Always asks first.", _push,

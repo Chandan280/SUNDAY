@@ -38,7 +38,7 @@ def _done(ctx, id: int) -> Result:
 
 def _parse(m, ctx):
     dt, rest = parse_when(m.group("x"))
-    rest = re.sub(r"\b(?:deadline|submission|submit|due|hai|ki|ka|is|on|by)\b", " ", rest)
+    rest = re.sub(r"\b(?:deadline|submission|submit|karna|due|hai|ki|ka|is|on|by|tak)\b", " ", rest)
     rest = re.sub(r"\s+", " ", rest).strip(" ,")
     if not dt or len(rest) < 2:
         return None
@@ -50,12 +50,13 @@ ADD = skill(
     examples=["dbms assignment ki deadline friday 5 baje hai", "add deadline: os project due monday 10am"],
     params={"title": S, "due": S}, required=["title", "due"], level="L1", priority=24,
     patterns=[r"(?P<x>.+? (?:ki|ka) (?:deadline|submission) .+)", r"(?:add|save|set) (?:a )?deadline[: ]+(?P<x>.+)",
-              r"(?P<x>.+? (?:is )?due (?:on |by )?.+)"],
+              r"(?P<x>.+? (?:is )?due (?:on |by )?.+)", r"(?P<x>.+? submit karna hai .+?)(?: tak)?"],
     parse=_parse, summary=lambda a: f"Deadline: {a.get('title')} at {a.get('due')}")
 LIST = skill(
     "deadlines_list", "study", "List upcoming deadlines.", _list,
     examples=["deadlines batao", "what are my deadlines"], level="L0", priority=24,
-    patterns=[r"(?:my |meri |upcoming |show )?deadlines?(?: (?:batao|dikhao|kya hain|list))?", r"what are my deadlines|kya kya submit karna hai"])
+    patterns=[r"(?:my |meri |upcoming |show )?deadlines?(?: (?:batao|dikhao|kya hain|list))?", r"what are my deadlines|kya kya submit karna hai",
+              r"(?:any|koi) deadlines?(?: (?:this week|is hafte|hai kya|hain kya|aane wali))?(?: hai kya| hain kya)?"])
 DONE = skill("deadline_done", "study", "Mark a deadline done (Undo helper).", _done,
              params={"id": {"type": "integer", "minimum": 1}}, required=["id"], level="L0", llm=False)
 SKILL = ADD
