@@ -1,204 +1,75 @@
 # SUNDAY
 
-SUNDAY is a local-first macOS AI companion built as a full-stack assistant platform. It combines a Node/Express backend, React desktop interface, Expo mobile companion, local model routing, persistent memory, voice support, screen awareness, desktop automation tools, diagnostics, and evaluation harnesses.
+A private, local-first, Jarvis-style assistant for macOS. It talks in Hindi, English and Hinglish, controls the Mac, and is reachable over Telegram. Everything runs on the laptop (MacBook Air M4, 16 GB) with free and open-source parts. There are no paid APIs and no cloud brain by default.
 
-The goal is simple: make a private, fast, personal Jarvis-style assistant that can chat, remember context, operate local tools, coordinate workflows, and stay useful from both desktop and mobile.
+![Quick bar](screenshots/quickbar.jpg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    QB[Quick bar ⌥Space] --- APP[Tauri 2 + React<br/>menu-bar orb · dashboard]
+    TG[Telegram bot<br/>allow-listed]
+    MIC[Mic · wake word<br/>mlx-whisper + VAD]
+  end
+  APP -->|SSE + token| CORE
+  TG -->|long polling → HTTP| CORE
+  MIC --> CORE
+  subgraph CORE[core · FastAPI on 127.0.0.1]
+    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>49 skills, L0/L1/L2/NEVER]
+    R --> B[Brain<br/>Ollama qwen3:8b, streaming, fixed tool list]
+    B --> S
+    S --> AP[Approvals + activity log + Undo]
+    G[Injection guard<br/>untrusted wrapping, taint → L2] -.-> R
+    M[(SQLite memory<br/>facts · prefs · summaries)] -.-> B
+  end
+  B -. optional .-> CL[Claude CLI bridge]
+  S --> MAC[macOS: osascript · Shortcuts · mdfind · Vision OCR]
+  CORE --> TTS[Kokoro TTS<br/>bm_george, streamed]
+```
+
+The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog and a nightly self-test, all from `~/Library/Application Support/Sunday/runtime`.
 
 ## Features
 
-- Local-first assistant backend powered by Express
-- React desktop UI with voice/chat interaction
-- Expo mobile companion for remote control and live operations
-- Ollama/local-model integration
-- SQLite-based memory system
-- Agent-style task routing for chat, coding, memory, automation, communication, and workflows
-- macOS automation tools for apps, browser, screen, files, voice, and system actions
-- Screen awareness and OCR-oriented endpoints
-- Mobile pairing, persistent chats, live sync, uploads, approvals, outputs, and emergency stop
-- Diagnostics, setup validation, model profiles, plugin controls, and performance checks
-- Evaluation and regression test scripts for assistant behavior
+| Feature | Status |
+|---|---|
+| Streaming local brain (qwen3:8b, first token ~0.7 s) | ✅ works |
+| Fast path + 49 skills: apps, volume, brightness, timers, reminders, calendar, YouTube/Music, weather, web answers, files, screenshot, read screen | ✅ works (`docs/skills.md`) |
+| Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop) | ✅ works |
+| Prompt-injection guard (web pages, emails, forwards, OCR are untrusted) | ✅ works |
+| Menu-bar orb panel, ⌥Space quick bar, native notifications | ✅ works |
+| Telegram: text, voice notes, photos, files, approval buttons, alerts | ✅ works (needs your bot token) |
+| Voice in/out on Mac, wake word, barge-in | 🟡 partial: built; mic not live-tested; spoken latency ~3.5 s |
+| Memory, corrections learning, learned fast-path | 🟡 partial: backend done, UI in v2.1 |
+| Claude bridge (`claude -p`, falls back to local) | 🟡 partial: code done, needs CLI login |
+| Full dashboard (Memory, Calls, Claude answers, Settings) | 🔜 planned v2.1 |
+| Communication, study/coding/security-lab skills, routines, Tailscale, voice ID | 🔜 planned v2.2 |
+| Missed calls, weekly LoRA fine-tune (feature-flagged off) | 🔜 planned v2.3 |
 
-## Project Structure
+## Setup
 
-```text
-SUNDAY/
-├── Backend/          # Express backend, agents, tools, memory, diagnostics, tests
-├── frontend/         # React desktop interface
-├── mobile/           # Expo mobile companion app
-├── scripts/          # Report and helper scripts
-├── deliverables/     # Project reports and documentation exports
-├── MASTERPLAN.md     # Product architecture, roadmap, and known gaps
-├── package.json      # Root scripts for running backend/frontend together
-└── sunday            # CLI helper for evaluation and memory utilities
-
-Tech Stack
-Node.js
-Express
-React
-Expo / React Native
-SQLite
-Ollama
-Playwright
-Swagger UI
-Prometheus middleware
-macOS automation tooling
-Requirements
-Before running SUNDAY, install:
-
-Node.js and npm
-Ollama, if using local models
-Expo Go, if using the mobile companion
-macOS permissions for automation features:
-Accessibility
-Input Monitoring
-Screen Recording, for screen-aware features
-
-Setup
-
-Clone the repository:
-git clone https://github.com/Chandan280/SUNDAY.git
-cd SUNDAY
-
-Install root, backend, and frontend dependencies:
-npm run install:all
-
-Install mobile dependencies:
-cd mobile
-npm install
-cd ..
-
-Create backend environment config:
-cp Backend/.env.example Backend/.env
-
-Example backend variables:
-GEMINI_API_KEY=
-OLLAMA_HOST=http://127.0.0.1
-OLLAMA_PORT=11434
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8081
-RATE_LIMIT_MAX_REQUESTS=100
-RATE_LIMIT_WINDOW=900000
-JWT_SECRET=
-
-
-Running The App
-Start backend and frontend together:
-npm start
-
-This runs:
-
-Backend: http://localhost:3001
-Frontend: http://localhost:3000
-
-Run only the backend:
- npm run start:backend
-
-Run only the frontend:
- npm run start:frontend
-
-Mobile Companion
-Start the backend first, then run:
-
-cd mobile
-npm run start
-Scan the Expo QR code with Expo Go.
-
-For remote/Tailscale-oriented startup:
-
-npm run start:mobile-remote
-
-
-
-The mobile app pairs with the desktop backend and provides:
-
-Chat console
-Conversation drawer
-Live operations drawer
-Task controls
-Output opening
-Attachment upload
-Emergency stop
-Useful Backend Endpoints
-
-GET  /api/health
-GET  /api/diagnostics
-GET  /api/diagnostics/v2
-GET  /api/setup/validate
-GET  /api/mobile/status
-GET  /api/mobile/pairing-code
-POST /api/mobile/pair
-POST /api/chat
-POST /api/agent
-GET  /api/tools
-GET  /api/plugins
-POST /api/knowledge/import
-POST /api/knowledge/query
-POST /api/screen/read
-GET  /api/voice/dependencies
-
-Swagger docs are available at:
-
-http://localhost:3001/api-docs
-
-
-Testing
-Frontend tests:
-
-cd frontend
-npm test
-Mobile utility tests:
-
-cd mobile
-npm test
-
-
-Backend tests are stored in Backend/tests/ and can be run individually, for example:
-
-cd Backend
-node tests/testMemorySystem.js
-node tests/testTools.js
-node tests/testMobileCompanion.js
-node tests/testV2ProductionHardening.js
-Evaluation helpers:
-
-./sunday eval run
-./sunday eval e2e
-./sunday memory-health
-./sunday memory-eval run
-Current Status
-SUNDAY currently includes the main assistant foundation:
-
-Backend brain and tool runtime
-Desktop web interface
-Mobile companion
-Local memory
-Local model support
-Voice dependency checks
-Screen and browser tooling
-Mobile live sync
-Diagnostics and readiness checks
-Regression and evaluation suites
-See MASTERPLAN.md for architecture notes, roadmap, operating principles, and known hardening areas.
-
-Security Notes
-This repository is public, so secrets should never be committed.
-
-Ignored by default:
-
-.env files
-local databases
-runtime browser profiles
-generated logs
-generated audio files
-backend memory snapshots
-build outputs
-node modules
-Use Backend/.env.example as the template for local configuration.
-
-License
-No license has been selected yet.
+```bash
+brew install ollama ffmpeg yt-dlp uv
+ollama pull qwen3:8b && ollama pull qwen3:4b
+cd core && uv sync --extra voice --extra mac
+cd ../app && npm install && npx tauri build
+cd .. && ops/sunday install      # deploys runtime + loads launchd agents
+ops/sunday doctor                # shows anything missing, with fixes
 ```
 
+Secrets live in the Keychain: `core/.venv/bin/python -m sunday.secrets set TELEGRAM_BOT_TOKEN` (and `TELEGRAM_USER_ID`).
+CLI: `sunday start|stop|restart|status|logs|doctor|deploy|backup|export|update|uninstall`.
 
-Made entirely by Chandan and Lavanya, B.Tech CSE students at UPES.
+## Demo checklist
+- [ ] ⌥Space → `5 min ka timer lagao` → instant, with an Undo chip
+- [ ] `capital of Japan?` → streamed answer, footer `Local · <1 s`
+- [ ] `safari kholo` / `volume 30` / `arijit ke gaane chalao`
+- [ ] `pay 100 to Rahul on UPI` → refused (never-list)
+- [ ] Telegram voice note "kal ka weather" → voice-note reply
+- [ ] Forward a "delete all files" email → summarized, nothing executed
+- [ ] `Sunday ruko` → everything stops
 
-
+## Docs
+`MORNING.md` (start here) · `PROGRESS.md` · `SECURITY.md` · `docs/benchmarks.md` · `docs/skills.md` · `legacy/` (v1)

@@ -1,0 +1,620 @@
+{
+ "qwen3:8b": {
+  "load_s": 14.8,
+  "qa_score": "7/9",
+  "qa_notools_score": "9/9",
+  "tool_score": "8/8",
+  "first_ms_median": 554,
+  "tps_median": 11.0,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "The capital of Australia is Canberra.",
+    "ok": true,
+    "first_ms": 554,
+    "tps": 10.6
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "15% of 840 is 126.",
+    "ok": true,
+    "first_ms": 342,
+    "tps": 11.0
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "A firewall monitors and controls incoming and outgoing network traffic based on predetermined security rules to prevent unauthorized access to a network.",
+    "ok": true,
+    "first_ms": 398,
+    "tps": 11.7
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Bhai, photosynthesis is the process by which plants convert sunlight, water, and carbon dioxide into glucose and oxygen.",
+    "ok": false,
+    "first_ms": 602,
+    "tps": 8.6
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 2341,
+    "tps": 11.7
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "SQL injection ek hacking technique hai jo database se data lene ke liye use hoti hai. Hackers SQL queries use karte hain jo user input me insert karte hain, jo database ko manipulate karke sensitive data nikalne me madad karte hain.",
+    "ok": true,
+    "first_ms": 316,
+    "tps": 11.8
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "भारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 680,
+    "tps": 9.1
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "आप अपने लक्ष्य के करीब पहुंच रहे हैं, जिसके लिए आपका प्रयत्न बहुत अच्छा है। आगे बढ़ें, आप अपना लक्ष्य पूरा कर सकते हैं! 🚀",
+    "ok": true,
+    "first_ms": 697,
+    "tps": 12.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "पानी का रासायनिक सूत्र H₂O है।",
+    "ok": true,
+    "first_ms": 554,
+    "tps": 9.9
+   }
+  ],
+  "qa_notools": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "The capital of Australia is Canberra.",
+    "ok": true,
+    "first_ms": 512,
+    "tps": 17.3
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "15% of 840 is 126. Let me know if you need more calculations.",
+    "ok": true,
+    "first_ms": 260,
+    "tps": 9.4
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "A firewall monitors and controls incoming and outgoing network traffic based on predetermined security rules.",
+    "ok": true,
+    "first_ms": 496,
+    "tps": 13.9
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Bhai, photosynthesis woh process hai jisme plant sunlight ka use karte hain, carbon dioxide aur water se glucose banane ke liye.",
+    "ok": true,
+    "first_ms": 479,
+    "tps": 17.0
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "Chandan, exam ke liye 2 tips yeh hai:  \n1. Sleep 6 hours ke liye, brain fresh raha.  \n2. Focus karo, jis subject par padh raha hai, uske liye 100% prepare karo.",
+    "ok": true,
+    "first_ms": 260,
+    "tps": 16.1
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "SQL injection ek hacking technique hai jo database se data lene ke liye use ki jati hai. Attackers SQL queries mein code daalke system ko manipulate karte hain. Isse data hack ho sakta hai.",
+    "ok": true,
+    "first_ms": 308,
+    "tps": 14.8
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "भारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 591,
+    "tps": 15.9
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "आपको एक छोटा सा मोटिवेशनल संदेश देने के लिए तैयार हैं?",
+    "ok": true,
+    "first_ms": 569,
+    "tps": 15.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "पानी का रासायनिक सूत्र H₂O है।",
+    "ok": true,
+    "first_ms": 624,
+    "tps": 15.4
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": "weather",
+    "ok": true
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": "calendar_create",
+    "ok": true
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": null,
+    "ok": true
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": null,
+    "ok": true
+   }
+  ]
+ },
+ "llama3.1:8b": {
+  "load_s": 16.6,
+  "qa_score": "0/9",
+  "qa_notools_score": "9/9",
+  "tool_score": "5/8",
+  "first_ms_median": 1828,
+  "tps_median": 14.0,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1828,
+    "tps": 15.5
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1656,
+    "tps": 14.1
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1703,
+    "tps": 14.0
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 2125,
+    "tps": 14.4
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1867,
+    "tps": 13.2
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1727,
+    "tps": 13.8
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 2258,
+    "tps": 13.0
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1789,
+    "tps": 13.7
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 2332,
+    "tps": 14.1
+   }
+  ],
+  "qa_notools": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "Canberra.",
+    "ok": true,
+    "first_ms": 746,
+    "tps": 17.3
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "15% of 840 is 126.",
+    "ok": true,
+    "first_ms": 242,
+    "tps": 15.4
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "A firewall blocks unauthorized incoming and outgoing network traffic based on predetermined security rules, Chandan.",
+    "ok": true,
+    "first_ms": 239,
+    "tps": 14.6
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Photosynthesis toh yeh hai ki plants neeche se paani aur oxygen aate hain aur upar se carbon dioxide aur sunlight lekar glucose aur oxygen banaate hain.",
+    "ok": true,
+    "first_ms": 733,
+    "tps": 11.1
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "Chandan ji, aaj ka din aapko exam ke liye study karne ka hai. Tip 1: Aapko pehle se hi exam ki syllabus aur pattern padhkar apni strategy banani chahiye. Tip 2: Aapko exam ke samay pehle se hi sabhi questions ka answer padhkar apni confidence badhne ki koshish karni chahiye.",
+    "ok": true,
+    "first_ms": 311,
+    "tps": 11.0
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "SQL injection ek type ki cyber attack hai, jahan hacker website ki database ko hack karne ke liye malicious SQL code inject karta hai.",
+    "ok": true,
+    "first_ms": 237,
+    "tps": 12.5
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "भारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 423,
+    "tps": 14.1
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "एक छोटा सा motivational संदेश: \"आज का दिन तुम्हारे लिए एक नई शुरुआत है। तुम्हारे सपनों को पूरा करने के लिए काम करो और अपने लक्ष्यों को हासिल करो।\"",
+    "ok": true,
+    "first_ms": 383,
+    "tps": 11.6
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "पानी का रासायनिक सूत्र H2O है।",
+    "ok": true,
+    "first_ms": 426,
+    "tps": 13.7
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": "web_answer",
+    "ok": false
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": "calendar_create",
+    "ok": true
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": "web_answer",
+    "ok": false
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": "web_answer",
+    "ok": false
+   }
+  ]
+ },
+ "aya-expanse:8b": {
+  "load_s": 15.0,
+  "qa_score": "2/9",
+  "qa_notools_score": "7/9",
+  "tool_score": "2/8",
+  "first_ms_median": 4619,
+  "tps_median": 13.4,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"web_answer\",\n        \"parameters\": {\n            \"query\": \"capital of Australia\"\n        }\n    }\n]`",
+    "ok": false,
+    "first_ms": 2222,
+    "tps": 15.2
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"directly-answer\",\n        \"parameters\": {}\n    }\n]`\n\n15% of 840 is 126.",
+    "ok": true,
+    "first_ms": 2756,
+    "tps": 13.4
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 4937,
+    "tps": 13.8
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"directly-answer\",\n        \"parameters\": {}\n    }\n]`\n\n\"फोटोसिंथेसिस एक प्रक्रिया है जिसमें पौधे सूर्य के प्रकाश का उपयोग करके कार्बन डाइऑक्साइड और पानी से ग्लूकोज़ (शर्करा) बनाते हैं।\"",
+    "ok": false,
+    "first_ms": 2525,
+    "tps": 13.1
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 7797,
+    "tps": 13.1
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 4619,
+    "tps": 14.9
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"directly-answer\",\n        \"parameters\": {}\n    }\n]`\n\nभारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 2292,
+    "tps": 14.4
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "",
+    "ok": false,
+    "first_ms": 5327,
+    "tps": 13.0
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 8944,
+    "tps": 13.4
+   }
+  ],
+  "qa_notools": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "The capital of Australia is Canberra.",
+    "ok": true,
+    "first_ms": 2164,
+    "tps": 18.3
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "15% of 840 is 126.",
+    "ok": true,
+    "first_ms": 184,
+    "tps": 17.0
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "A firewall acts as a protective barrier, controlling and monitoring incoming and outgoing network traffic based on predetermined security rules.",
+    "ok": true,
+    "first_ms": 196,
+    "tps": 14.7
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "यार, फोटोसिंथेसिस पौधों का एक प्राकृतिक प्रक्रिया है जिसमें वे सूर्य के प्रकाश का उपयोग करके कार्बन डाइऑक्साइड और पानी से ग्लूकोज़ (शर्करा) बनाते हैं।",
+    "ok": false,
+    "first_ms": 733,
+    "tps": 13.2
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "Chandan tuhaan kal ke exam ke liye do tips de doon:\n\n1. **Khudko tazag karo**: Kahin bhi, pehli tarf, aapki aawaz suno aur apne sharir ke saath samay guzaro. Ek naya shay (chapter) ya concept padhne se pehli, aapko iski mahiat samajh aane me kamyaab rahne ka maza aayega.\n\n2. **Riyaz karo**: Aapki ya",
+    "ok": true,
+    "first_ms": 236,
+    "tps": 12.8
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "SQL injection एक साइबर सुरक्षा का मुद्दा है जहाँ कोई हमलावर आपके डेटाबेस को धोखे से निर्देश देकर आपके सिस्टम में अनधिकृत पहुँच प्राप्त कर सकता है। ये आमतौर पर वेब एप्लिकेशन में होता है जहाँ उपयोगकर्ता इनपुट को सीधे SQL क्वेरीज़ में शामिल किया जाता है।\n\nसाधारणतः, एक हमलावर एक विशेष रूप से तैयार किया ",
+    "ok": false,
+    "first_ms": 266,
+    "tps": 13.9
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "भारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 308,
+    "tps": 16.6
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "चंदन यहाँ है!\n\n\"सफलता की कुंजी संघर्ष से डरना नहीं, बल्कि उसे अपनाना है। हर चुनौती एक अवसर है बढ़ने और सीखने का। अपने सपनों को पूरा करने के लिए आज के दिन को अपना सबसे अच्छा दिन बनाओ।\"",
+    "ok": true,
+    "first_ms": 297,
+    "tps": 16.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "पानी का रासायनिक सूत्र H₂O है।",
+    "ok": true,
+    "first_ms": 296,
+    "tps": 16.6
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": null,
+    "ok": true
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": null,
+    "ok": true
+   }
+  ]
+ }
+}

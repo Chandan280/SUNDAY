@@ -1,75 +1,41 @@
-# Dependencies
-node_modules/
-frontend/node_modules/
-Backend/node_modules/
-mobile/node_modules/
-
-# Python environments/cache
-.venv/
-venv/
-Backend/.venv*/
-Backend/math_env/
-__pycache__/
-**/__pycache__/
-*.pyc
-
-# Environment and secrets
+# Secrets
 .env
 .env.*
 !.env.example
-Backend/.env
-Backend/.env.*
-!Backend/.env.example
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
-mobile/.env
-mobile/.env.*
-!mobile/.env.example
+*.pem
+*.key
 
-# macOS/editor noise
-.DS_Store
-**/.DS_Store
-.vscode/
-.idea/
-.windsurf/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
 
-# Runtime/browser profiles/cache
-Backend/.runtime/
-Backend/backups/
-Backend/tmp/
-Backend/temp/
+# Node / Tauri
+node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
 
-# Logs
-*.log
-Backend/logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Local databases and memory snapshots
+# Runtime data (lives in ~/Library/Application Support/Sunday)
 *.sqlite
 *.sqlite3
 *.db
-*.db-journal
-Backend/memory/*.sqlite
-Backend/memory/*.json
-Backend/memory/snapshots/
-Backend/jarvis_memory.sqlite
-
-# Generated voice/audio artifacts
+*.log
 *.wav
-Backend/.runtime/*.wav
+*.mp3
+*.ogg
+models/
 
-# Build outputs
-frontend/build/
-mobile/.expo/
-mobile/dist/
-coverage/
+# macOS / editors
+.DS_Store
+.watchman-cookie-*
+.vscode/
+.idea/
 
-# Generated test/evaluation reports
-Backend/reports/
-
-# Local generated artifacts
-Automation Live Assets/
-Backend/Sunday Workspace/
+# legacy runtime noise (from v1 .gitignore)
+legacy/**/node_modules/
+legacy/Backend/logs/
+legacy/Backend/.runtime/
+.claude/
