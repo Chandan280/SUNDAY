@@ -455,6 +455,46 @@ async def today() -> dict:
             "briefing": db.kv_get("briefing_today", None)}
 
 
+@app.get("/v1/doctor", dependencies=[Depends(auth)])
+async def doctor_report() -> list[dict]:
+    from . import doctor
+    return await asyncio.to_thread(lambda: doctor.quick() + doctor.permissions())
+
+
+@app.get("/v1/voices", dependencies=[Depends(auth)])
+async def voices() -> list[dict]:
+    from . import voice
+    return [{"id": k, "label": v[0], "lang": v[1]} for k, v in voice.VOICES.items()]
+
+
+@app.get("/v1/briefing", dependencies=[Depends(auth)])
+async def briefing() -> dict:
+    """Morning briefing: date, weather, today's calendar. Each part is optional; failures are skipped."""
+    import datetime as dt
+
+    from .context import Ctx, State
+    from .guard import Turn
+    load_all()
+    parts = [f"Good {'morning' if dt.datetime.now().hour < 12 else 'day'}, Chandan. It's {dt.datetime.now():%A, %-d %B}."]
+
+    def run(name: str, **args) -> str:
+        s = REGISTRY.get(name)
+        if not s:
+            return ""
+        try:
+            r = s.run(Ctx(Turn(origin="app"), st=State()), **args)
+            return r.text if r.ok else ""
+        except Exception:
+            return ""
+    for name, args in (("weather", {}), ("calendar_events", {"day_offset": 0}), ("timer_list", {})):
+        t = await asyncio.to_thread(run, name, **args)
+        if t and not t.lower().startswith(("no timer", "koi timer")):
+            parts.append(t)
+    text = " ".join(parts)
+    db.kv_set("briefing_today", {"ts": time.time(), "text": text})
+    return {"text": text}
+
+
 def main() -> None:
     uvicorn.run("sunday.server:app", host=config.HOST, port=config.PORT, log_level="warning",
                 access_log=False, workers=1)

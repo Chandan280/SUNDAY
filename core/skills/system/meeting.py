@@ -15,6 +15,6 @@ SKILL = skill(
     examples=["meeting mode on", "Sunday, meeting mode", "meeting khatam", "meeting mein hoon"],
     params={"on": B}, required=["on"], level="L0", priority=5,
     patterns=[r"(?P<on>meeting mode)(?: (?:{ON}))?", r"(?:{ON}) (?P<on>meeting mode)",
-              r"(?P<on>meeting (?:mein|me|main) (?:hoon|hu|hun))", r"meeting mode (?:{OFF})",
+              r"(?P<on>meeting (?:mein|me|main) (?:hoon|hu|hun))", r"meeting mode (?:{OFF})", r"turn (?:on|off) (?P<on>meeting mode)",
               r"meeting (?:khatam|over|done|ho gayi|khatam ho gayi)"],
     parse=lambda m, c: {"on": bool(m.groupdict().get("on")) and not any(w in m.group(0) for w in (" off", " band", " hata", "khatam", "over", "done", "ho gayi"))})

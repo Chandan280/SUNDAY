@@ -97,7 +97,7 @@ REGISTRY: dict[str, Skill] = {}
 
 # ---------- pattern macros (Hinglish synonym list, A2) ----------
 MACROS = {
-    "OPEN": r"(?:open|launch|start|kholo|khol|khol do|kholdo|khol de|chalu karo|chalu kar|chalao|on karo)",
+    "OPEN": r"(?:open|launch|start|fire up|kholo do|kholo|khol|khol do|kholdo|khol de|chalu karo|chalu kar|chalao|on karo)",
     "QUIT": r"(?:quit|close|band karo|band kardo|band kar do|band kar|band|bandh karo|exit|hatao)",
     "ON": r"(?:on|chalu|enable|start|laga do|lagao|activate|shuru|on karo|on kardo|chalu karo)",
     "OFF": r"(?:off|band|disable|stop|hata do|hatao|deactivate|khatam|band karo|off karo|off kardo|band kardo)",
@@ -198,7 +198,7 @@ _TYPO = {
     "screenshoot": "screenshot", "scrennshot": "screenshot", "sreenshot": "screenshot",
     "volumn": "volume", "volum": "volume", "valume": "volume", "remainder": "reminder",
     "musik": "music", "gana": "gaana", "gane": "gaane", "khol": "kholo", "bnd": "band",
-    "krdo": "kardo", "kr": "kar", "kro": "karo", "krna": "karna", "plz": "please", "pls": "please",
+    "krdo": "kardo", "kuchh": "kuch", "awaz": "awaaz", "aawaz": "awaaz", "lie": "liye", "dhundho": "dhundo", "lelo": "le lo", "kr": "kar", "kro": "karo", "krna": "karna", "plz": "please", "pls": "please",
     "plss": "please", "spotfy": "spotify", "calender": "calendar", "scedule": "schedule",
     "shedule": "schedule", "skedule": "schedule", "yutube": "youtube", "utube": "youtube",
     "youtub": "youtube", "yt": "youtube", "wifi": "wifi", "wi-fi": "wifi", "blutooth": "bluetooth",
@@ -219,7 +219,7 @@ _TYPO = {
 _POLITE_TAIL = re.compile(r"(?:\s+(?:please|plz|na|yaar|yar|bhai|jaldi|zara|jara|ji|sir|abhi|now|for me|bro))+$")
 _LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|oye|arre|are|acha|accha|achha|haan|so|and|toh|to)\s+)*"
                    r"(?:sunday[,!. ]*)?(?:(?:can you|could you|will you|would you|please|plz|zara|jara|"
-                   r"jaldi|bhai|yaar|i want to|i want you to|i need to|mujhe|mere liye)\s+)*", re.I)
+                   r"jaldi|bhai|yaar|i want to|i want you to|i need to|mujhe|mere liye|just|bas|abhi|thodi|thoda(?! (?:aur|tez|zyada|dheere|kam)\b))\s+)*", re.I)
 
 _VOCAB: list[str] = []
 
@@ -337,7 +337,8 @@ def select_tools(text: str, k: int = 8) -> list[Skill]:
 # A FIXED, ordered tool list for the LLM: identical bytes every call keeps Ollama's prompt cache
 # warm (first token ~150 ms instead of ~3 s). Everything else is reached via the fast path.
 LLM_TOOLS = ["web_answer", "weather", "reminder_create", "calendar_events", "calendar_create", "timer_set",
-             "file_find", "app_open", "music_play", "youtube_play", "read_screen", "remember"]
+             "file_find", "app_open", "music_play", "youtube_play", "read_screen", "remember",
+             "volume_set", "volume_change", "music_control", "music_mood"]
 
 
 def llm_tools() -> list[Skill]:

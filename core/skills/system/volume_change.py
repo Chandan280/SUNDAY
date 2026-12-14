@@ -18,6 +18,6 @@ SKILL = skill(
     examples=["volume badhao", "awaaz kam karo", "louder", "turn it down", "thoda aur tez", "volume up"],
     params={"delta": I(-100, 100)}, required=["delta"], level="L0", priority=21, llm=False,
     patterns=[r"(?:(?P<more>thoda(?: aur)?|a bit|little) )?(?:volume|awaaz|sound|aawaz)(?: (?:thoda|thodi))? (?:(?P<up>{UP})|{DOWN})(?: {DO})?",
-              r"(?:(?P<up>louder|turn (?:it|the volume|volume) up|increase (?:the )?volume|raise (?:the )?volume)|quieter|turn (?:it|the volume|volume) down|lower (?:the )?volume|decrease (?:the )?volume|reduce (?:the )?volume)",
+              r"(?:make it |thodi )?(?:(?P<up>louder|turn (?:it|the volume|volume) up|increase (?:the )?volume|raise (?:the )?volume)|quieter|turn (?:it|the volume|volume) down|lower (?:the )?volume(?: a bit| a little)?|decrease (?:the )?volume|reduce (?:the )?volume)",
               r"(?P<more>thoda) (?:aur )?(?:(?P<up>tez|zyada|louder)|dheere|kam)(?: {DO})?"],
     parse=_parse)

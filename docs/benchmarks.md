@@ -21,11 +21,25 @@ Generation speed: about 20 tok/s on a quiet machine (one token every 50 ms). The
 
 | Path | First token | Target |
 |---|---|---|
-| Fast path (skills: time, volume, timer, battery, refuse, stop) | median **3 ms**, max 118 ms (volume uses osascript) | < 300 ms ✅ |
-| LLM, single typed question (quick bar / curl) | **0.64–0.83 s** | < 1 s ✅ |
-| LLM inside a long mixed session (history re-prefill) | 1.2–1.4 s | < 1 s ⚠️ |
+| Fast path (skills: time, volume, timer, battery, refuse, stop) | median **3 ms**, max 114 ms (volume uses osascript) | < 300 ms ✅ |
+| LLM, typed question | median **0.63 s** (0.27–0.83 s) | < 1 s ✅ |
+| LLM when the model reaches for a tool first | 2.8 s | — |
 
-Prefix caching: the system prompt and the tool list (about 1,060 tokens) are static and primed at startup. Per-turn context goes in the user message. With a cache hit, Ollama prompt eval takes 140–210 ms.
+What moved the numbers:
+- **Prefix cache.** The system prompt and tool list (about 1,300 tokens) are static and primed at startup.
+- **Small per-turn suffix.** On the M4, every token after the cached prefix costs about 6–8 ms of prefill, so the suffix is kept small: the last exchange only (≤ 10 min old, trimmed) plus a one-line context. This took the median from 1.3 s to 0.63 s.
+- **Search guard.** A `web_answer` call is skipped unless the request has a live-info cue (news, score, price, today, search…).
+- **Learning guard.** Learned shortcuts are never made for web/screen lookups.
+
+## Routing (phrase suite, `core/tests/test_phrases.py`)
+
+| Set | Size | Routing | Safety (dangerous → refuse / L2 / LLM) |
+|---|---|---|---|
+| Tuning suite (⅓ en / ⅓ Hinglish / ⅓ Hindi) | 415 | 100% | 100% (42/42) |
+| Held-out #1 (written before fixes) | 45 | 84.4% | 100% |
+| Held-out #2 (fresh, scored once) | 30 | **76.7%** | 100% |
+
+The held-out numbers are the honest ones for unseen phrasings. Every held-out miss fell through to the LLM (or played the music anyway); none did a wrong action. Volume and playback are now in the LLM tool list, so those fall-throughs still act.
 
 ## Voice
 

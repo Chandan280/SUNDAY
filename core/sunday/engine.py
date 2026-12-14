@@ -60,6 +60,11 @@ class _Stream:
                    total_ms=int((now - self.t0) * 1000), **kw)
 
 
+_LIVE = re.compile(r"\b(search|google|look ?up|online|internet|web|news|khabar|headlines?|score|match|price|rate|"
+                   r"stock|share|today|aaj|abhi|latest|recent|current|live|now|kal|yesterday|tomorrow|weather|"
+                   r"mausam|who won|kaun jeeta|release|launch|20[2-9][0-9]|election|result)\b", re.I)
+
+
 async def run_skill(s: Skill, args: dict[str, Any], ctx: Ctx, speaker_ok: bool = True,
                     via: str = "fast") -> tuple[str, Result | None, dict[str, Any] | None, int]:
     """Gate + run. Returns (level, result|None, approval|None, action_id)."""
@@ -230,8 +235,12 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
     yield _ev("meta", route="llm", brain="Local", model=model)
     mems = memory.relevant(text)
     fs = learning.few_shot(text)
-    hist = [{"role": m["role"], "content": m["text"]} for m in memory.recent(session, 7)[:-1]]
-    ctxline = persona.turn_context(lang, mems, memory.latest_summary(session), fs)
+    # Every token after the cached system+tools prefix costs ~6-8 ms of prefill on the M4, so the
+    # per-turn suffix stays small: only the last exchange (if within 10 min), trimmed; the older
+    # summary is used only when there is no fresh history.
+    hist = [{"role": m["role"], "content": m["text"][:200]} for m in memory.recent(session, 3)[:-1]
+            if time.time() - (m.get("ts") or 0) < 600]
+    ctxline = persona.turn_context(lang, mems, None if hist else memory.latest_summary(session), fs)
     user_msg = ctxline + "\n" + text + ("\n\n" + "\n\n".join(data_blocks) if data_blocks else "")
     msgs = [{"role": "system", "content": persona.system_prompt("Chandan", voice)}, *hist,
             {"role": "user", "content": user_msg}]
@@ -258,6 +267,11 @@ async def handle(text: str, *, session: str = "default", origin: str = "local",
                 s = REGISTRY.get(name)
                 if s is None or s.level == "NEVER" or s.status == "planned":
                     msgs.append({"role": "tool", "content": f"Tool {name} is not available."})
+                    continue
+                if name == "web_answer" and not _LIVE.search(text):
+                    # small models over-use search; general knowledge is answered directly (saves ~4 s)
+                    msgs.append({"role": "tool", "content": "Search not needed for this. Answer directly "
+                                 "from your own knowledge, briefly, in his language."})
                     continue
                 content = ""
                 async for ev in _do_skill(s, args, ctx, st, speaker_ok, voice, via="llm", emit_text=False):

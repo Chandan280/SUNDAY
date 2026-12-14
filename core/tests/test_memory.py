@@ -44,3 +44,12 @@ def test_validation():
         memory.add("")
     with pytest.raises(ValueError):
         memory.add("x" * 600)
+
+
+def test_no_learning_for_web_lookups():
+    from sunday import learning
+    from sunday.skillkit import load_all
+    load_all()
+    for _ in range(4):
+        learning.note_success("python mein list reverse kaise", "web_answer", {"query": "x"}, "llm")
+    assert learning.learned_match("python mein list reverse kaise") is None

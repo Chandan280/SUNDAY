@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 from skills._common import I, S, Result, osa, skill
@@ -26,9 +27,22 @@ end run''', title[:120], str(delta), str(minutes), timeout=30)
                   undo={"skill": "calendar_delete", "args": {"uid": uid}})
 
 
+def _parse(m, ctx):
+    x = m.group("x")
+    dt, rest = parse_when(x)
+    rest = re.sub(r"^(?:add|schedule|put|daalo)\s+|\s+(?:on|at|ko|for)$", "", rest.strip()).strip(" ,")
+    if not dt or len(rest) < 2:
+        return None
+    return {"title": rest[:1].upper() + rest[1:], "start": dt.isoformat(timespec="minutes")}
+
+
 SKILL = skill(
     "calendar_create", "time", "Add a calendar event. start as YYYY-MM-DDTHH:MM (local).", _run,
     examples=["kal 3 baje meeting with Rahul calendar mein daalo", "add lab exam on friday 10am",
               "schedule call with professor tomorrow at 4 pm"],
-    params={"title": S, "start": S, "minutes": I(5, 1440)}, required=["title", "start"], level="L1", priority=60,
+    params={"title": S, "start": S, "minutes": I(5, 1440)}, required=["title", "start"], level="L1", priority=25,
+    patterns=[r"(?P<x>.+?) (?:calendar|cal) (?:mein|me|main|par|pe) (?:daalo|daal do|add karo|add kardo|add|likho|likh do|save karo|{DO})",
+              r"(?:add|put) (?P<x>.+?) (?:to|in|on) (?:my )?calendar",
+              r"(?P<x>(?:add|schedule) .+?\b(?:on|at|tomorrow|today|kal|aaj|baje|am|pm)\b.*)"],
+    parse=_parse,
     summary=lambda a: f"Calendar: {a.get('title')} at {a.get('start')}")

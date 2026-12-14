@@ -14,4 +14,4 @@ SKILL = skill(
     "reminders_list", "time", "List open Apple Reminders.", _run,
     examples=["my reminders", "reminders dikhao", "kya kya reminders hain", "what are my reminders"],
     level="L0", priority=13,
-    patterns=[r"(?:my reminders|show (?:me )?(?:my )?reminders|list (?:my )?reminders|what are my reminders|reminders (?:dikhao|batao|list)|mere reminders(?: dikhao| batao)?|kya kya reminders(?: hain)?|pending reminders)"])
+    patterns=[r"(?:my reminders|show (?:me )?(?:my )?reminders|list (?:my )?reminders|what are my reminders|reminders (?:dikhao|batao|list)|mere reminders?(?: dikhao| batao)?|kya kya reminders(?: hain)?|pending reminders)"])

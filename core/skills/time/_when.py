@@ -11,7 +11,12 @@ _NUM = r"(\d+(?:\.\d+)?|ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau|da
 REL = re.compile(rf"\b(?:in |after )?{_NUM} ?(sec|secs|seconds?|min|mins|minutes?|minat|ghant[ae]|hours?|hrs?|din|days?)\b(?: (?:baad|mein|me|later|bad|ke baad|from now))?", re.I)
 DAY = re.compile(r"\b(aaj|today|kal|tomorrow|parso|parson|day after tomorrow|tonight|aaj raat)\b", re.I)
 PART = re.compile(r"\b(subah|morning|dopahar|afternoon|shaam|sham|evening|raat|night)\b(?: (?:ko|mein|me))?", re.I)
-CLOCK = re.compile(r"\b(?:at |@ ?)?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.|baje|bje|o'?clock)?\b(?: (?:ko|pe|par))?", re.I)
+WEEKDAYS = {"monday": 0, "mon": 0, "somvar": 0, "somwar": 0, "tuesday": 1, "tue": 1, "mangalvar": 1, "mangalwar": 1,
+            "wednesday": 2, "wed": 2, "budhvar": 2, "budhwar": 2, "thursday": 3, "thu": 3, "guruvar": 3, "guruwar": 3,
+            "friday": 4, "fri": 4, "shukravar": 4, "shukrawar": 4, "saturday": 5, "sat": 5, "shanivar": 5,
+            "shaniwar": 5, "sunday": 6, "ravivar": 6, "raviwar": 6, "itvaar": 6, "itwar": 6}
+WDAY = re.compile(r"\b(?:on |this |next |is |agle )?(" + "|".join(sorted(WEEKDAYS, key=len, reverse=True)) + r")\b(?: (?:ko|ke din))?", re.I)
+CLOCK = re.compile(r"\b(?:at |@ ?)?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.|baje|bje|o'?clock)?\b(?: (?:ko|pe|par)\b)?", re.I)
 
 
 def parse(text: str, now: datetime | None = None) -> tuple[datetime | None, str]:
@@ -40,6 +45,15 @@ def parse(text: str, now: datetime | None = None) -> tuple[datetime | None, str]
         if w in ("tonight", "aaj raat"):
             part = "night"
         t = (t[:dm.start()] + " " + t[dm.end():])
+    if day_off is None:
+        wm = WDAY.search(t)
+        # "Sunday" is also the assistant's name: only a date when it reads like one ("on sunday", "sunday ko")
+        if wm and wm.group(1).lower() == "sunday" and wm.group(0).lower().strip() == "sunday":
+            wm = None
+        if wm:
+            ahead = (WEEKDAYS[wm.group(1).lower()] - now.weekday()) % 7
+            day_off = ahead or (7 if re.search(r"\b(?:next|agle)\b", wm.group(0), re.I) else 0)
+            t = t[:wm.start()] + " " + t[wm.end():]
     pm_ = PART.search(t)
     if pm_:
         part = pm_.group(1).lower()

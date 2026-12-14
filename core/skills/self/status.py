@@ -15,4 +15,4 @@ SKILL = skill(
     "sunday_status", "self", "Health check: runs `sunday doctor` and reads the result.", _run,
     examples=["sunday status", "health check", "sab theek hai?", "are you ok"],
     level="L0", priority=7, llm=False,
-    patterns=[r"(?:sunday )?(?:status|health check|doctor|diagnostics)", r"(?:are you ok|sab theek hai(?: na)?|system theek hai)"])
+    patterns=[r"(?:sunday )?(?:ka )?(?:status|health check|doctor|diagnostics)(?: (?:batao|dikhao|check karo))?", r"(?:are you ok|sab theek hai(?: na)?|system theek hai)"])

@@ -49,7 +49,7 @@ SKILL = skill(
     "weather", "web", "Weather now / today / tomorrow, and whether to take an umbrella (Open-Meteo, free).", _run,
     examples=["mausam kaisa hai", "weather today", "kal baarish hogi kya", "umbrella chahiye?", "how hot is it", "मौसम कैसा है"],
     params={"day": {"type": "string", "enum": ["today", "tomorrow"]}, "umbrella": {"type": "boolean"}}, level="L0", priority=17,
-    patterns=[r"(?:(?:aaj|kal|today|tomorrow)(?:'?s| ka| ki)? )?(?:weather|mausam|temperature|temp)(?: (?:kaisa|kaisi|kya) (?:hai|hoga|rahega))?(?: (?:today|tomorrow|aaj|kal|outside|now|bahar))?",
+    patterns=[r"(?:(?:aaj|kal|today|tomorrow)(?:'?s| ka| ki)? )?(?:weather|mausam|temperature|temp)(?: (?:kaisa|kaisi|kya) (?:hai|hoga|rahega)| batao| bata do)?(?: (?:today|tomorrow|aaj|kal|outside|now|bahar))?",
               r"(?:how(?:s| is) the weather|what(?:s| is) the weather(?: like)?)(?: (?:today|tomorrow|outside))?",
               r"(?:(?:aaj|kal|today|tomorrow) )?(?:baarish|barish|rain) (?:hogi|hai|aayegi|will it)(?: kya)?(?: (?:aaj|kal|today|tomorrow))?",
               r"(?:will it rain|is it going to rain)(?: (?:today|tomorrow))?",

@@ -29,6 +29,6 @@ SKILL = skill(
     "battery", "system", "Battery percentage, charging state and time remaining.", _run,
     examples=["battery kitni hai", "how much battery", "battery status", "charge kitna hai", "बैटरी कितनी है"],
     level="L0", priority=25,
-    patterns=[r"(?:battery|charge|charging)(?: (?:kitni|kitna) (?:hai|bachi hai|hai abhi))?(?: status| level| percentage| left)?",
+    patterns=[r"(?:battery|charge|charging)(?: (?:kitni|kitna) (?:hai|bachi hai|bacha hai|hai abhi))?(?: status| level| percentage| left)?",
               r"(?:how much|kitni|kitna) (?:battery|charge)(?: (?:is left|left|do i have|hai|bachi hai|bacha hai))?",
-              r"(?:is (?:the )?mac charging|charge ho raha hai kya|charging ho rahi hai kya)"])
+              r"what(?:s| is) (?:my |the )?battery(?: at| level)?", r"(?:is (?:the )?mac charging|charge ho raha hai kya|charging ho rahi hai kya)"])

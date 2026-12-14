@@ -27,5 +27,5 @@ SKILL = skill(
     examples=["1 ghante ke liye pause", "pause for an hour", "chup raho 30 min", "ek ghante ke liye chup raho"],
     params={"minutes": I(1, 1440)}, level="L0", priority=6,
     patterns=[r"(?:pause|chup raho|silent raho|quiet)(?: for)? (?:an?|ek|\d+) ?(?:hour|ghanta|ghante|min|mins|minute|minutes)",
-              r"(?:ek|\d+) ?(?:ghante|ghanta|hour|min|minute)s? (?:ke liye|for) (?:pause|chup raho|silent)"],
+              r"(?:ek|\d+) ?(?:ghante|ghanta|hour|min|minute)s? (?:ke liye|for) (?:pause|chup raho|silent)(?: {DO})?"],
     parse=_parse)

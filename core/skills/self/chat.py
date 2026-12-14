@@ -26,7 +26,7 @@ SKILL = skill(
     "smalltalk", "self", "Greetings and thanks (instant, no LLM).", _greet,
     examples=["hi", "hello sunday", "kaise ho", "thanks", "shukriya"],
     params={"kind": {"type": "string", "enum": ["hi", "thanks", "how"]}}, level="L0", priority=4, llm=False,
-    patterns=[r"(?:hi|hello|hey|namaste|namaskar|yo|sup|hii+|helo)(?: there)?",
+    patterns=[r"(?:hi|hello|hey|namaste|namaskar|yo|sup|hii+|helo)(?: there| sunday)?",
               r"(?:kaise ho|kaisa hai|kya haal hai|kya haal chaal|how are you|how r u|how are u)(?: doing)?",
               r"(?:thanks|thank you|thank u|thanku|shukriya|dhanyavaad|dhanyawad|thx|ty)(?: so much| a lot| bhai| yaar)?"],
     parse=_parse)
