@@ -62,6 +62,12 @@ def note_success(text: str, skill: str, args: dict[str, Any], via: str) -> None:
     """Called after a skill ran OK. Only LLM-routed hits are worth learning (fast path already knows)."""
     if via != "llm":
         return
+    from .skillkit import REGISTRY
+    s = REGISTRY.get(skill)
+    # only deterministic actions become shortcuts: never web/screen lookups (their answer changes
+    # and the LLM's choice to search may itself be the mistake), never anything above L1
+    if not s or s.untrusted_output or s.level not in ("L0", "L1") or s.category in ("web", "screen"):
+        return
     u = normalize(text)
     if not u or len(u) > 120:
         return

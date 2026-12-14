@@ -35,7 +35,7 @@ AGENTS = {
     "telegram": {"args": [str(RT_PY), str(RUNTIME / "telegram/bot.py")], "cwd": RUNTIME, "keepalive": True},
     "ollama": {"args": ["/opt/homebrew/bin/ollama", "serve"], "cwd": Path.home(), "keepalive": True,
                "env": {"OLLAMA_HOST": "127.0.0.1:11434", "OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_NUM_PARALLEL": "1",
-                       "OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_MAX_LOADED_MODELS": "2"}},
+                       "OLLAMA_MAX_LOADED_MODELS": "2"}},
     # menu-bar app; quitting it from its menu (exit 0) keeps it quit, a crash relaunches it
     "app": {"args": [str(APP_BIN)], "cwd": RUNTIME, "keepalive": {"SuccessfulExit": False}},
     # keep the Mac awake (display may sleep) so Sunday stays reachable; no sudo needed

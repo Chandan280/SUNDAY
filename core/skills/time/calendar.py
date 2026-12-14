@@ -66,7 +66,7 @@ SKILL = skill(
     note="Reads Calendar.app via AppleScript (recurring events may show only their first occurrence).",
     patterns=[r"(?:(?P<tom>kal|tomorrow)|(?P<parso>parso)|aaj|today)(?:'?s| ka| ki| ke)? (?:schedule|plan|calendar|meetings?|events?|classes|agenda)(?: (?:kya hai|batao|dikhao|bata do|kya hain))?",
               r"(?:what(?:s| is) on )?(?:my )?(?:schedule|calendar|agenda)(?: for)?(?: (?:(?P<tom2>tomorrow)|today|(?P<week>this week)))?",
-              r"(?:what(?:s| is) on my calendar|what do i have|do i have (?:any )?(?:meetings|classes))(?: (?P<tom>tomorrow)| today| (?P<week>this week))?",
+              r"(?:what(?:s| is) my|show(?: me)?(?: my)?) (?:(?P<tom3>tomorrow)(?:\'?s)? |today\'?s )?schedule(?: (?P<tom4>tomorrow)| today)?", r"aaj kya kya (?:meetings|classes) (?:hain|hai)", r"(?:what(?:s| is) on my calendar|what do i have|do i have (?:any )?(?:meetings|classes))(?: (?P<tom>tomorrow)| today| (?P<week>this week))?",
               r"(?:(?P<tom>kal)|aaj) (?:kya (?:kya )?(?:hai|plan hai)|ki meetings|ki classes|kya schedule hai)",
               r"(?P<week>is (?:hafte|week)) (?:ka schedule|kya hai|ki meetings)"],
     parse=lambda m, c: _parse(m, c) if not m.groupdict().get("tom2") else {"day_offset": 1, "days": 1})

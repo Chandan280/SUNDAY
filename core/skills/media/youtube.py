@@ -42,6 +42,6 @@ SKILL = skill(
     note="Top result via yt-dlp; falls back to the YouTube search page.",
     patterns=[r"(?:youtube|yt) (?:kholo|khol|open karo|open)(?: aur| and)? (?P<q>.+?) (?:{PLAY})",
               r"(?:youtube|yt) (?:pe|par|mein|me|on) (?P<q>.+?)(?: {PLAY}| dikhao| search karo)?",
-              r"(?:play|chalao|lagao|bajao) (?P<q>.+?) (?:on|pe|par) (?:youtube|yt)",
+              r"(?:play|chalao|lagao|bajao) (?P<q>.+?) (?:on|pe|par) (?:youtube|yt)", r"(?:youtube|yt) (?P<q>(?!kholo|khol|open)[a-z0-9].+)",
               r"(?P<q>.+?) (?:on|pe|par) (?:youtube|yt) (?:{PLAY}|dikhao)"],
     parse=_parse, summary=lambda a: f"YouTube: {a.get('query')}")

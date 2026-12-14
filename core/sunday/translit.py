@@ -23,6 +23,17 @@ _DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 # loan words / very common tokens: Devanagari spelling → the Roman form our patterns expect
 LEX = {
+    "स्पॉटिफाई": "spotify", "स्पोटिफाई": "spotify", "कैलकुलेटर": "calculator", "फाइंडर": "finder", "वर्ड": "word", "एक्सेल": "excel", "स्किप": "skip", "पावरपॉइंट": "powerpoint", "डॉक्युमेंट्स": "documents", "डॉक्यूमेंट्स": "documents", "डॉक्यूमेंट": "document", "फोटो": "photo", "फ़ोटो": "photo", "फोटोज़": "photos", "वीडियो": "video", "पीडीएफ": "pdf", "फ़ोल्डर": "folder", "गेम": "game", "मैसेज": "message", "ईमेल": "email", "मेल": "mail", "ब्राउज़र": "browser", "क्लिपबोर्ड": "clipboard", "टर्मिनल": "terminal", "चार्ज": "charge", "चार्जिंग": "charging", "वाईफ़ाई": "wifi", "ब्लूटूथ": "bluetooth", "प्लेलिस्ट": "playlist", "सॉन्ग": "song", "प्ले": "play", "पॉज़": "pause", "स्टॉप": "stop", "नेक्स्ट": "next", "लोफी": "lofi", "मीटिंग्स": "meetings", "तारीख": "tareekh", "तारीख़": "tareekh", "व्हाट्सएप": "whatsapp",
+    "व्हाट्सऐप": "whatsapp", "ऐप्स": "apps", "ऐप": "app", "एप्स": "apps", "म्यूट": "mute", "अनम्यूट": "unmute",
+    "डीएनडी": "dnd", "कैंसल": "cancel", "कैंसिल": "cancel", "चिल": "chill", "सैड": "sad", "गूगल": "google",
+    "इंटरनेट": "internet", "लैपटॉप": "laptop", "गिटहब": "github", "जीमेल": "gmail", "साइट": "site",
+    "वेबसाइट": "website", "संडे": "sunday", "स्टेटस": "status", "स्कोर": "score", "कैलेंडर": "calendar",
+    "मीटिंग": "meeting", "शेड्यूल": "schedule", "ब्राइटनेस": "brightness", "डार्क": "dark", "लाइट": "light",
+    "मोड": "mode", "लॉक": "lock", "रिज्यूमे": "resume", "रिपोर्ट": "report", "इंस्टाग्राम": "instagram",
+    "फेसबुक": "facebook", "ट्विटर": "twitter", "अमेज़न": "amazon", "अमेजन": "amazon", "यूपीआई": "upi",
+    "ओटीपी": "otp", "पासवर्ड": "password", "फ़ायरवॉल": "firewall", "फायरवॉल": "firewall", "डिलीट": "delete",
+    "ट्रांसफर": "transfer", "पोस्ट": "post", "नोट्स": "notes", "टाइम": "time", "डेट": "date", "पॉज़": "pause",
+    "पॉज": "pause", "क्रिकेट": "cricket", "बिलीवर": "believer", "केसरिया": "kesariya",
     "वॉल्यूम": "volume", "वोल्यूम": "volume", "आवाज़": "awaaz", "आवाज": "awaaz", "स्क्रीनशॉट": "screenshot",
     "स्क्रीन": "screen", "टाइमर": "timer", "म्यूजिक": "music", "म्यूज़िक": "music", "गाना": "gaana",
     "गाने": "gaane", "यूट्यूब": "youtube", "सफारी": "safari", "क्रोम": "chrome", "वाईफाई": "wifi",

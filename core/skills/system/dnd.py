@@ -19,5 +19,5 @@ SKILL = skill(
     note="Needs two Apple Shortcuts named 'Sunday Focus On' / 'Sunday Focus Off' (macOS has no Focus CLI).",
     patterns=[r"(?:dnd|do not disturb|focus(?: mode)?) (?:(?P<on>{ON})|{OFF})",
               r"(?:(?P<on>{ON})|{OFF}) (?:dnd|do not disturb|focus(?: mode)?)",
-              r"(?P<on>disturb mat karna|dont disturb me|don't disturb me)"],
+              r"turn (?:(?P<on>on)|off) (?:dnd|do not disturb|focus(?: mode)?)", r"(?P<on>disturb mat karna|dont disturb me|don't disturb me)"],
     parse=lambda m, c: {"on": bool(m.groupdict().get("on"))})

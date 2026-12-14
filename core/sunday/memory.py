@@ -130,7 +130,7 @@ def log_message(session: str, role: str, text: str, source: str | None = None) -
 
 
 def recent(session: str, n: int = 6) -> list[dict[str, Any]]:
-    rows = db.q("SELECT id, role, text FROM messages WHERE session=? ORDER BY id DESC LIMIT ?",
+    rows = db.q("SELECT id, role, text, ts FROM messages WHERE session=? ORDER BY id DESC LIMIT ?",
                 (session, n))
     return list(reversed(rows))
 

@@ -63,7 +63,7 @@ SKILL = skill(
     params={"query": S, "kind": {"type": "string", "enum": [""] + list(KINDS)}, "days": {"type": "integer", "minimum": 0, "maximum": 365}},
     level="L0", priority=45, untrusted_output=False,
     patterns=[r"(?:find|search|locate|dhundho|dhoondho|dhundo|khojo)(?: (?:the|my|meri|mera))? (?P<q>.+?)(?: (?:file|files|document|pdf))?(?: (?:on my mac|mac pe))?",
-              r"(?P<q>.+?) (?:file|files|document|pdf|report|notes)? ?(?:kahan hai|kaha hai|dhundho|dhoondho|find karo|dikhao)",
+              r"(?:my|mera|meri) (?P<q>.+?) (?:(?:file|files|document|pdf|report|notes) )?(?:kahan hai|kaha hai|kahaan hai)", r"(?P<q>.+?) (?:file|files|document|pdf|report|notes) (?:kahan hai|kaha hai|kahaan hai)", r"(?P<q>.+?) (?:(?:file|files|document|pdf|report|notes) )?(?:dhundho|dhoondho|dhundo|find karo|dikhao)",
               r"where(?:s| is| are) (?:my |the )?(?P<q>.+?)(?: file| pdf| report)?",
               r"(?P<q>(?:kal|yesterday|recent|latest|aaj ki|today'?s)(?: wali| wala| ki)? (?:pdf|pdfs|screenshots?|images?|photos?|videos?|files?|docs?))(?: dikhao| show| batao)?"],
     parse=_parse)

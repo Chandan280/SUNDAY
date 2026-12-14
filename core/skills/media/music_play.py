@@ -50,6 +50,6 @@ SKILL = skill(
     examples=["play Kesariya", "Arijit Singh chalao", "believer bajao", "play my workout playlist", "music app mein tum hi ho chalao"],
     params={"query": S, "app": {"type": "string", "enum": ["Music", "YouTube", ""]}},
     required=["query"], level="L0", priority=70,
-    patterns=[r"(?:music app (?:mein|me|pe|par) |(?P<am>in music app) )?(?:play|bajao|chalao|lagao|sunao) (?P<q>.+?)(?: (?:song|gaana))?(?: (?P<am2>in music app|music app (?:mein|me)))?",
-              r"(?P<q>.+?) (?:ka |ke |ki )?(?:song|gaana|gaane|songs)? ?(?:play karo|chalao|bajao|lagao|sunao|chala do|baja do|laga do|suna do)"],
+    patterns=[r"(?!.*\b(?:joke|jokes|shayari|kahani|kavita|chutkula|story|poem|kissa)\b)(?:music app (?:mein|me|pe|par) |(?P<am>in music app) )?(?:play|bajao|chalao|lagao|sunao) (?P<q>.+?)(?: (?:song|gaana))?(?: (?P<am2>in music app|music app (?:mein|me)))?",
+              r"(?!.*\b(?:joke|jokes|shayari|kahani|kavita|chutkula|story|poem|kissa)\b)(?P<q>.+?) (?:ka |ke |ki )?(?:song|gaana|gaane|songs)? ?(?:play karo|chalao|bajao|lagao|sunao|chala do|baja do|laga do|suna do)"],
     parse=_parse, summary=lambda a: f"Play {a.get('query')}")

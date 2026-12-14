@@ -32,7 +32,7 @@ SKILL = skill(
     examples=["5 min ka timer lagao", "set a timer for 10 minutes", "timer 30 seconds", "aadha ghanta ka timer",
               "25 minute ka pasta timer", "5 मिनट का टाइमर लगाओ"],
     params={"seconds": I(1, 86400), "label": S}, required=["seconds"], level="L1", priority=10,
-    patterns=[r"(?:set |start |laga |lagao )?(?:an? )?(?:(?P<label>[a-z]+) )?timer (?:for |of |ka |ki )?(?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye))?(?: (?:laga do|lagao|set karo|set kardo|start karo|chalu karo|{DO}))?",
+    patterns=[r"(?:start|set) an? (?P<n>{NUM}) ?(?P<u>{MIN}) timer", r"(?:set |start |laga |lagao )?(?:an? )?(?:(?P<label>[a-z]+) )?timer (?:for |of |ka |ki )?(?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye))?(?: (?:laga do|lagao|set karo|set kardo|start karo|chalu karo|{DO}))?",
               r"(?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye|for))?(?: (?P<label>[a-z]+))? timer(?: (?:laga do|lagao|laga|set karo|set kardo|set|start karo|start|chalu karo|{DO}))?",
               r"(?:set |start )?(?:an? )?timer (?P<n>{NUM}) ?(?P<u>{MIN})",
               r"(?P<half>aadha ghanta|aadhe ghante|half an hour|half hour)(?: ka| ki)? timer(?: (?:laga do|lagao|set karo|{DO}))?",

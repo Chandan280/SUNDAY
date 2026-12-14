@@ -29,5 +29,5 @@ SKILL = skill(
     params={"mood": S}, required=["mood"], level="L0", priority=14,
     patterns=[r"(?:kuch |some )?(?:lofi|lo fi|chill|sad|romantic|gym|workout|party|bhakti|devotional|focus|sleep|arijit|old|punjabi|english)(?: singh)?(?: ke| ka| ki| wale| wala)? (?:gaane|gaana|songs|song|music|playlist|beats)(?: for study| for studying)?(?: (?:{PLAY}))?",
               r"(?:play|chalao|lagao|bajao) (?:some |kuch )?(?:lofi|chill|sad|romantic|gym|workout|party|bhakti|devotional|focus|sleep|arijit|punjabi)(?: singh)?(?: ke| wale)?(?: (?:gaane|songs|music|playlist))?",
-              r"(?:lofi|lo fi)(?: for (?:study|studying|focus))?(?: {PLAY})?"],
+              r"(?:kuch |some )?(?:lofi|lo fi|chill|sad|romantic|party|punjabi|bhakti)(?: music| beats)?(?: for (?:study|studying|focus))?(?: {PLAY})?"],
     parse=_parse)

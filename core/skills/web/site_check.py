@@ -34,7 +34,7 @@ SKILL = skill(
     "site_check", "web", "Check whether a website is up.", _run,
     examples=["is bunkr up", "meri site chal rahi hai?", "check if github.com is down", "bunkr.co.in up hai kya"],
     params={"site": S}, level="L0", priority=18,
-    patterns=[r"(?:is )?(?P<s>[a-z0-9.\-]+|my site|meri site|meri website) (?:up|down|chal rahi hai|chal raha hai|working)(?: hai)?(?: kya)?",
-              r"(?:check (?:if|whether) )?(?P<s>[a-z0-9.\-]+\.[a-z]{2,}) (?:is )?(?:up|down)",
+    patterns=[r"(?:is )?(?P<s>[a-z0-9\-]+\.[a-z.]{2,}|bunkr|my site|meri site|meri website|site) (?:up|down|chal rahi hai|chal raha hai|working)(?: hai)?(?: kya)?",
+              r"(?:check (?:if|whether) )?(?P<s>[a-z0-9.\-]+\.[a-z]{2,}|bunkr|my site) (?:is )?(?:up|down)",
               r"(?:check|status of) (?P<s>[a-z0-9.\-]+\.[a-z]{2,}|my site|bunkr)"],
     parse=_parse)

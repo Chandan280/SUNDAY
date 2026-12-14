@@ -47,7 +47,9 @@ def _parse(m, ctx):
     what = _FILL.sub(" ", rest)
     what = re.sub(r"\s+", " ", what).strip(" ,.")
     if not what or len(what) < 2:
-        return None
+        if not dt:
+            return None
+        what = "Reminder"
     args = {"text": what}
     if dt:
         args["at"] = dt.strftime("%Y-%m-%dT%H:%M")

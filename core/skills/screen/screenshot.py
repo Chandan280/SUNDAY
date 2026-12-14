@@ -23,6 +23,6 @@ SKILL = skill(
     "screenshot", "screen", "Take a screenshot (full, window or area) and save to Desktop.", _run,
     examples=["screenshot lo", "take a screenshot", "window ka screenshot", "screenshot le lo", "स्क्रीनशॉट लो"],
     params={"mode": E("full", "window", "area")}, level="L1", priority=19,
-    patterns=[r"(?:take |le |lo )?(?:a |an )?(?:(?:window|area|part of screen|selected area)(?: ka| ki)? )?screenshot(?: (?:lo|le lo|le|khicho|khich lo|karo|kar lo|please|now|of (?:the )?(?:screen|window)))?",
+    patterns=[r"(?:take |le |lo |ek )?(?:a |an )?(?:(?:window|area|part of screen|selected area)(?: ka| ki)? )?screenshot(?: (?:lo|le lo|le|lena|lelo|khicho|khich lo|karo|kar lo|please|now|of (?:the )?(?:screen|window)))?",
               r"capture (?:the )?(?:screen|window)"],
     parse=_parse)

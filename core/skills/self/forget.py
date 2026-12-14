@@ -13,4 +13,4 @@ SKILL = skill(
     "forget", "self", "Forget a saved memory (also removed from history and future training).", _run,
     examples=["bhool jao ki main coffee peeta hoon", "forget my exam date", "ye bhool jao: Rahul ka number"],
     params={"fact": S}, required=["fact"], level="L1", priority=3,
-    patterns=[r"(?:forget|bhool jao|bhul jao|bhool ja|ye bhool jao)(?: that| ki| about)?\s*[:,-]?\s*(?P<fact>.{3,})"])
+    patterns=[r"(?P<fact>.{3,}?) (?:bhool jao|bhul jao)", r"(?:forget|bhool jao|bhul jao|bhool ja|ye bhool jao)(?: that| ki| about)?\s*[:,-]?\s*(?P<fact>.{3,})"])
