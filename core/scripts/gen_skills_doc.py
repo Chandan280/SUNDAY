@@ -5,15 +5,11 @@ from pathlib import Path
 from sunday import skillkit
 
 PLANNED = [  # catalog items not built yet, with the honest reason
-    ("communication", "send email / iMessage", "v2.2 milestone; will always be L2 (approval)."),
-    ("communication", "WhatsApp click-to-chat", "v2.2; opens wa.me link only, never auto-sends."),
-    ("study", "flashcards, pomodoro, timetable", "v2.2 milestone."),
-    ("coding", "git status/commit/push helpers", "v2.2; push is L2."),
-    ("security-lab", "read-only lab helpers", "v2.2; never scans targets he doesn't own."),
-    ("personal", "expenses, habits, journal", "v2.2; tables exist, skills not wired yet. Never connects to a bank."),
-    ("proactive", "morning briefing, routines by voice", "v2.2 (routine engine exists, briefing skill pending)."),
+    ("study", "flashcards, timetable", "v2.3; tables exist (timetable), skills not wired."),
+    ("personal", "expenses, habits, journal", "v2.3; tables exist, skills not wired yet. Never connects to a bank."),
+    ("communication", "read incoming iMessage/mail aloud", "Not planned: needs Full Disk Access to chat.db; too much access for the benefit."),
     ("calls", "missed-call log + auto-answer", "v2.3, behind a feature flag (off)."),
-    ("system", "Wi-Fi password (show on Mac only)", "v2.1; currently refused by the safety rule."),
+    ("system", "Wi-Fi password (show on Mac only)", "Refused by the safety rule (passwords are NEVER)."),
 ]
 
 

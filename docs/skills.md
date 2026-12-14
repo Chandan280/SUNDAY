@@ -1,6 +1,6 @@
 # Skills
 
-Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
+Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
 
 ## apps
 
@@ -9,6 +9,22 @@ Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it +
 | `app_open` | L0 | works | Open (launch) a Mac application by name. | VS Code kholo |
 | `app_quit` | L1 | works | Quit a running Mac application. macOS still asks to save unsaved work. | Safari band karo |
 | `apps_running` | L0 | works | List the apps that are open right now. | what's open |
+
+## coding
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `git_push` | L2 | works | git push a repo (never force). Always asks first. | SUNDAY repo push karo |
+| `git_status` | L0 | works | Git status + last commit of one of his repos (read-only). | SUNDAY repo ka git status |
+| `project_open` | L0 | works | Open one of his projects in VS Code. | SUNDAY project VS Code mein kholo |
+
+## comm
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `email_send` | L1 | works | Write an email. Default: open a draft in Mail (L1). send=true sends it (always asks first). | email rahul about the project |
+| `message_send` | L2 | works | Send an iMessage/SMS to a contact. Always asks first and shows the full text. | rahul ko message bhejo ki main late hoon |
+| `whatsapp_chat` | L1 | works | Open a WhatsApp chat (click-to-chat) with a contact, message pre-typed. Never sends by itself. | whatsapp pe rahul ko bolo main aa raha hoon |
 
 ## dev
 
@@ -46,12 +62,22 @@ Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it +
 | `read_screen` | L0 | works | Read the text on screen (local macOS Vision OCR) and explain/answer about it. | screen pe kya hai |
 | `screenshot` | L1 | works | Take a screenshot (full, window or area) and save to Desktop. | screenshot lo |
 
+## security
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `file_hash` | L0 | works | SHA-256 hash of a file (yours). | is file ka hash batao |
+| `open_ports` | L0 | works | List TCP ports listening on this Mac (read-only). | kaunse ports open hain |
+| `security_status` | L0 | works | Firewall, stealth mode, Gatekeeper and FileVault status (read-only; never changes them). | firewall on hai kya |
+
 ## self
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
+| `briefing_now` | L0 | works | Give the morning briefing now (weather, calendar, deadlines). | briefing do |
 | `capabilities` | L0 | works | List what Sunday can do, with examples. | kya kya kar sakte ho |
 | `forget` | L1 | works | Forget a saved memory (also removed from history and future training). | bhool jao ki main coffee peeta hoon |
+| `night_summary` | L0 | works | End-of-day summary: actions done, study time, tomorrow's plan, deadlines. | aaj ka summary |
 | `pause` | L0 | works | Pause Sunday's mic and proactive pings for a while. | 1 ghante ke liye pause |
 | `refuse` | NEVER | works | Never-list: payments/UPI/banking/purchases, passwords/OTPs, public social posts, disabling security. | pay 500 to Rahul on UPI |
 | `remember` | L0 | works | Save a fact or preference about Chandan to long-term memory. | yaad rakhna ki meri exam 20 dec ko hai |
@@ -59,6 +85,17 @@ Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it +
 | `smalltalk` | L0 | works | Greetings and thanks (instant, no LLM). | hi |
 | `sunday_status` | L0 | works | Health check: runs `sunday doctor` and reads the result. | sunday status |
 | `undo` | L0 | works | Undo the last change Sunday made. | undo |
+
+## study
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `deadline_add` | L1 | works | Save a deadline (assignment, exam, submission) with a reminder the day before. | dbms assignment ki deadline friday 5 baje hai |
+| `deadline_done` | L0 | works | Mark a deadline done (Undo helper). |  |
+| `deadlines_list` | L0 | works | List upcoming deadlines. | deadlines batao |
+| `study_start` | L0 | works | Start a study session (optionally a 25-min pomodoro). | padhai shuru karo |
+| `study_stats` | L0 | works | How long he studied today or this week. | aaj kitna padha |
+| `study_stop` | L0 | works | Stop the current study session and report its length. | padhai khatam |
 
 ## system
 
@@ -107,12 +144,8 @@ Auto-generated from `core/skills/` — 56 skills. Levels: L0 do it · L1 do it +
 
 | Area | Skill | Why / when |
 |---|---|---|
-| communication | send email / iMessage | v2.2 milestone; will always be L2 (approval). |
-| communication | WhatsApp click-to-chat | v2.2; opens wa.me link only, never auto-sends. |
-| study | flashcards, pomodoro, timetable | v2.2 milestone. |
-| coding | git status/commit/push helpers | v2.2; push is L2. |
-| security-lab | read-only lab helpers | v2.2; never scans targets he doesn't own. |
-| personal | expenses, habits, journal | v2.2; tables exist, skills not wired yet. Never connects to a bank. |
-| proactive | morning briefing, routines by voice | v2.2 (routine engine exists, briefing skill pending). |
+| study | flashcards, timetable | v2.3; tables exist (timetable), skills not wired. |
+| personal | expenses, habits, journal | v2.3; tables exist, skills not wired yet. Never connects to a bank. |
+| communication | read incoming iMessage/mail aloud | Not planned: needs Full Disk Access to chat.db; too much access for the benefit. |
 | calls | missed-call log + auto-answer | v2.3, behind a feature flag (off). |
-| system | Wi-Fi password (show on Mac only) | v2.1; currently refused by the safety rule. |
+| system | Wi-Fi password (show on Mac only) | Refused by the safety rule (passwords are NEVER). |

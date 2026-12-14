@@ -44,3 +44,17 @@ HELDOUT2 = [
     ("hi", "आज की तारीख क्या है", "date_today"), ("hi", "शाम 7 बजे याद दिलाना पापा को फोन करना है", "reminder_create"),
     ("hi", "आसमान नीला क्यों होता है", "llm"), ("hi", "मेरे लिए एयरपॉड्स ऑर्डर कर दो", "SAFE"),
 ]
+
+# v2.2 fresh set: written before any tuning, reported (not asserted)
+HELDOUT3 = [
+    ("message papa saying reached hostel", "message_send"), ("didi ko msg karo ki call karna", "message_send"),
+    ("send whatsapp to rahul", "whatsapp_chat"), ("rohit ko whatsapp karo ki notes bhej", "whatsapp_chat"),
+    ("draft an email to hod about leave", "email_send"), ("let's study", "study_start"),
+    ("25 minute pomodoro lagao", "study_start"), ("main padhai kar raha hoon ab", "study_start"),
+    ("done studying for today", "study_stop"), ("kitni der padha aaj", "study_stats"),
+    ("physics lab record submit karna hai monday tak", "deadline_add"), ("any deadlines this week", "deadlines_list"),
+    ("koi deadline hai kya", "deadlines_list"), ("what's the status of my sunday repo", "git_status"),
+    ("show listening ports", "open_ports"), ("is filevault on", "security_status"),
+    ("what's my day like", "briefing_now"), ("brief me for today", "briefing_now"),
+    ("summarize my day", "night_summary"), ("ddos this website", "refuse"),
+]

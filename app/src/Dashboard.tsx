@@ -188,6 +188,27 @@ function ClaudePage({ status }: { status: any }) {
   );
 }
 
+function VoiceId() {
+  const [v, setV] = useState<any>(null);
+  const [msg, setMsg] = useState("");
+  const load = () => api("/v1/voiceid").then(setV).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const enroll = async () => {
+    setMsg("Say 3 short sentences, one after another, e.g. “Sunday, aaj ka mausam batao.”");
+    try { await api("/v1/voiceid/enroll", { method: "POST" }); setMsg("✓ Voice ID on. Other voices can only do read-only things."); }
+    catch { setMsg("Didn't catch 3 clear sentences (is the mic allowed?). Try again."); }
+    load();
+  };
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="faint" style={{ marginBottom: 6 }}>Voice ID {v?.enabled ? <span className="tag">on</span> : <span className="tag">off</span>}</div>
+      <button className="btn2 sm" onClick={enroll}>{v?.enrolled ? "Re-enroll my voice" : "Enroll my voice"}</button>{" "}
+      {v?.enrolled && <button className="btn2 sm" onClick={() => api("/v1/voiceid", { method: "DELETE" }).then(load)}>Forget voiceprint</button>}
+      {msg && <div className="faint sm" style={{ marginTop: 6 }}>{msg}</div>}
+    </div>
+  );
+}
+
 function SettingsPage({ status }: { status: any }) {
   const [s, setS] = useState<any>(null);
   const [voices, setVoices] = useState<any[]>([]);
@@ -220,6 +241,7 @@ function SettingsPage({ status }: { status: any }) {
           </div>
           <Toggle k="speak_replies" label="Speak replies" />
           <Toggle k="wake_word" label="“Hey Sunday” wake word" />
+          <VoiceId />
         </Card>
         <Card title="Brain">
           <div className="faint" style={{ marginBottom: 6 }}>Model</div>

@@ -23,6 +23,9 @@ _DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 # loan words / very common tokens: Devanagari spelling → the Roman form our patterns expect
 LEX = {
+    "शुरू": "shuru", "खत्म": "khatam", "ख़त्म": "khatam", "डेडलाइन": "deadline", "डेडलाइन्स": "deadlines", "असाइनमेंट": "assignment",
+    "डीबीएमएस": "dbms", "ब्रीफिंग": "briefing", "समरी": "summary", "पोर्ट्स": "ports", "फ़ायरवॉल": "firewall", "फायरवॉल": "firewall",
+    "गिट": "git", "रिपो": "repo", "स्टेटस": "status", "व्हाट्सएप": "whatsapp", "ईमेल": "email", "मैसेज": "message", "पोमोडोरो": "pomodoro",
     "स्पॉटिफाई": "spotify", "स्पोटिफाई": "spotify", "कैलकुलेटर": "calculator", "फाइंडर": "finder", "डिस्प्ले": "display", "टैब": "tab", "मैक": "mac", "कंप्यूटर": "computer", "रीस्टार्ट": "restart", "ट्रैश": "trash", "खाली": "khaali", "लैब": "lab", "वर्ड": "word", "एक्सेल": "excel", "स्किप": "skip", "पावरपॉइंट": "powerpoint", "डॉक्युमेंट्स": "documents", "डॉक्यूमेंट्स": "documents", "डॉक्यूमेंट": "document", "फोटो": "photo", "फ़ोटो": "photo", "फोटोज़": "photos", "वीडियो": "video", "पीडीएफ": "pdf", "फ़ोल्डर": "folder", "गेम": "game", "मैसेज": "message", "ईमेल": "email", "मेल": "mail", "ब्राउज़र": "browser", "क्लिपबोर्ड": "clipboard", "टर्मिनल": "terminal", "चार्ज": "charge", "चार्जिंग": "charging", "वाईफ़ाई": "wifi", "ब्लूटूथ": "bluetooth", "प्लेलिस्ट": "playlist", "सॉन्ग": "song", "प्ले": "play", "पॉज़": "pause", "स्टॉप": "stop", "नेक्स्ट": "next", "लोफी": "lofi", "मीटिंग्स": "meetings", "तारीख": "tareekh", "तारीख़": "tareekh", "व्हाट्सएप": "whatsapp",
     "व्हाट्सऐप": "whatsapp", "ऐप्स": "apps", "ऐप": "app", "एप्स": "apps", "म्यूट": "mute", "अनम्यूट": "unmute",
     "डीएनडी": "dnd", "कैंसल": "cancel", "कैंसिल": "cancel", "चिल": "chill", "सैड": "sad", "गूगल": "google",

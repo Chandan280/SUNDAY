@@ -113,6 +113,22 @@ def _bg(name: str, fn) -> None:
     threading.Thread(target=run, name=f"sched-{name}", daemon=True).start()
 
 
+def _check_briefing() -> None:
+    """Once a day at settings.briefing_time: push the briefing (app notification + Telegram)."""
+    from datetime import datetime
+    s = config.load_settings()
+    now = datetime.now()
+    today = now.strftime("%Y-%m-%d")
+    if db.kv_get("briefing_sent") == today or now.strftime("%H:%M") < s.get("briefing_time", "08:00"):
+        return
+    if now.hour >= 12:  # missed the morning (Mac asleep): skip today rather than brief at night
+        db.kv_set("briefing_sent", today)
+        return
+    from . import briefing
+    db.kv_set("briefing_sent", today)
+    notify("☀️ Briefing", briefing.morning(), urgent=True, kind="briefing")
+
+
 async def loop() -> None:
     tick = 0
     while True:
@@ -121,6 +137,7 @@ async def loop() -> None:
                 fire(j)
             if tick % 60 == 0:
                 _bg("battery", _check_battery)
+                _bg("briefing", _check_briefing)
             if tick % 10 == 0 and config.load_settings().get("downloads_watch"):
                 _bg("downloads", _check_downloads)
         except Exception:

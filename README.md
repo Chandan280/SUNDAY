@@ -17,7 +17,7 @@ flowchart LR
   TG -->|long polling → HTTP| CORE
   MIC --> CORE
   subgraph CORE[core · FastAPI on 127.0.0.1]
-    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>56 skills, L0/L1/L2/NEVER]
+    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>73 skills, L0/L1/L2/NEVER]
     R --> B[Brain<br/>Ollama qwen3:8b, streaming, fixed tool list]
     B --> S
     S --> AP[Approvals + activity log + Undo]
@@ -36,8 +36,8 @@ The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog
 | Feature | Status |
 |---|---|
 | Streaming local brain (qwen3:8b, first token ~0.7 s) | ✅ works |
-| Fast path + 56 skills: apps, volume, brightness, Wi-Fi, timers, reminders, calendar, notes, YouTube/Music, weather, web answers, files, screenshot, read screen, clipboard, browser tab, power (L2) | ✅ works (`docs/skills.md`) |
-| Phrase suite: 448 phrases en/Hinglish/Hindi, 100% routing, 100% safety (held-out 77–84%) | ✅ works |
+| Fast path + 73 skills: apps, volume, brightness, Wi-Fi, timers, reminders, calendar, notes, YouTube/Music, weather, web answers, files, screenshot, read screen, clipboard, browser tab, power (L2) | ✅ works (`docs/skills.md`) |
+| Phrase suite: 503 phrases en/Hinglish/Hindi, 100% routing, 100% safety (fresh held-out sets 30–84% before tuning; misses go to the LLM) | ✅ works |
 | Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop) | ✅ works |
 | Prompt-injection guard (web pages, emails, forwards, OCR are untrusted) | ✅ works |
 | Menu-bar orb panel, ⌥Space quick bar, native notifications | ✅ works |
@@ -46,7 +46,11 @@ The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog
 | Memory, corrections learning, learned fast-path, with Dashboard UI | ✅ works |
 | Claude bridge (`claude -p`, falls back to local) | 🟡 partial: tested with a fake CLI; needs your CLI login |
 | Full dashboard: Today/briefing, Activity, Memory, Learned, Calls, Claude answers, Settings | ✅ works |
-| Communication, study/coding/security-lab skills, routines, Tailscale, voice ID | 🔜 planned v2.2 |
+| iMessage + email (sending is L2), WhatsApp click-to-chat (never auto-sends) | ✅ works (needs Contacts/Automation Allow) |
+| Study sessions, pomodoro, deadlines with reminders; git status/push (L2)/open; read-only security lab (ports, firewall status, file hash) | ✅ works |
+| Routines by voice, in Hindi word order too ("jab main X bolun toh …"); daily scheduled briefing; night summary | ✅ works |
+| iPhone via Tailscale (`tailscale serve`; core stays on 127.0.0.1; login + endpoint allow-list) | 🟡 built + tested; needs your Tailscale login |
+| Voice ID (local WeSpeaker ONNX; unknown voices L0-only) | 🟡 built + tested on synthetic voices; needs your enrollment |
 | Missed calls, weekly LoRA fine-tune (feature-flagged off) | 🔜 planned v2.3 |
 
 ## Setup

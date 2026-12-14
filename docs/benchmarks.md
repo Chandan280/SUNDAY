@@ -65,3 +65,18 @@ Chosen: the Hinglish fine-tune. It writes Hindi in Roman script, which is what t
 Chosen: **bm_george** (male, British, Jarvis-like). It is the best overall across all three languages. You can switch voices in the panel or Settings.
 
 **Spoken round trip.** The estimate is 3.5–4 s to the first spoken word: STT about 2.4 s, LLM first sentence about 0.8 s, TTS first chunk 0.3–0.8 s. That misses the 1.5 s target. The next step is a streaming or smaller STT (whisper-small/distil for commands, turbo only for long dictation).
+
+## v2.2: STT language hint (2026-12-14)
+Hinglish Whisper turbo (MLX), M4, warm model, macOS `say` clips:
+
+| Setting | "volume thoda kam karo" (1.6 s clip) | Hindi `say -v Lekha` clip |
+|---|---|---|
+| language auto-detect | 2.0 s | 3.2 s |
+| language="en" (now the default for the Hinglish model) | **1.0 s** | **1.05 s**, output `YouTube kholo aur gaanaa chalaao.` |
+| language="hi" | — | 1.05 s, output `yootyoobe kholo …` (worse) |
+
+The model writes romanized text in every mode, so forcing "en" costs no accuracy.
+The doubled vowels it writes (thodaa, chalaao) are folded back in `normalize()`.
+
+**Voice ID** (WeSpeaker ResNet34 ONNX, CPU): 48 ms per clip.
+Enrolled on 3 clips of one `say` voice; cosine on an unseen clip: same voice 0.88, two other voices 0.28 and 0.05. Threshold 0.5.

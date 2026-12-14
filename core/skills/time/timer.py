@@ -35,6 +35,7 @@ SKILL = skill(
     patterns=[r"(?:start|set) an? (?P<n>{NUM}) ?(?P<u>{MIN}) timer", r"(?:set |start |laga |lagao )?(?:an? )?(?:(?P<label>[a-z]+) )?timer (?:for |of |ka |ki )?(?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye))?(?: (?:laga do|lagao|set karo|set kardo|start karo|chalu karo|{DO}))?",
               r"(?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye|for))?(?: (?P<label>[a-z]+))? timer(?: (?:laga do|lagao|laga|set karo|set kardo|set|start karo|start|chalu karo|{DO}))?",
               r"(?:set |start )?(?:an? )?timer (?P<n>{NUM}) ?(?P<u>{MIN})",
+              r"timer (?:laga do|lagao|laga|set karo|set kar do|chalu karo) (?P<n>{NUM}) ?(?P<u>{MIN})(?: (?:ka|ki|ke liye))?",
               r"(?P<half>aadha ghanta|aadhe ghante|half an hour|half hour)(?: ka| ki)? timer(?: (?:laga do|lagao|set karo|{DO}))?",
               r"(?P<n>{NUM}) ?(?P<u>{MIN}) (?:baad|me|mein|later) (?:bata(?:na|o|dena)|alert karna|bolna|batana)"],
     parse=_parse, summary=lambda a: f"Timer {human_secs(int(a.get('seconds', 0)))}")

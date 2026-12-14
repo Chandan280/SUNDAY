@@ -101,8 +101,17 @@ app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credenti
 
 @app.middleware("http")
 async def guard_host(request: Request, call_next):
+    # Remote access goes only through `tailscale serve` (core itself stays on 127.0.0.1). Tailscale adds
+    # Tailscale-User-Login; it must be on the remote_allow list, and only the plain endpoints are exposed.
+    tsu = request.headers.get("tailscale-user-login")
+    if tsu is not None:
+        allow = [a.lower() for a in config.load_settings().get("remote_allow", [])]
+        if tsu.lower() not in allow:
+            return JSONResponse({"error": "not allowed"}, status_code=403)
+        if request.url.path not in ("/health", "/v1/ask", "/v1/approvals") and not request.url.path.startswith("/v1/approvals/"):
+            return JSONResponse({"error": "not available remotely"}, status_code=403)
     host = (request.headers.get("host") or "").split(":")[0]
-    if host not in ("127.0.0.1", "localhost", *EXTRA_HOSTS):
+    if host not in ("127.0.0.1", "localhost", *EXTRA_HOSTS) and not (tsu and host.endswith(".ts.net")):
         return JSONResponse({"error": "bad host"}, status_code=421)
     cl = request.headers.get("content-length")
     if cl and int(cl) > 30_000_000:
@@ -467,32 +476,41 @@ async def voices() -> list[dict]:
     return [{"id": k, "label": v[0], "lang": v[1]} for k, v in voice.VOICES.items()]
 
 
+@app.get("/v1/voiceid", dependencies=[Depends(auth)])
+async def voiceid_state() -> dict:
+    from . import voiceid
+    return {"enrolled": voiceid.enrolled(), "enabled": bool(config.load_settings().get("voice_id"))}
+
+
+@app.post("/v1/voiceid/enroll", dependencies=[Depends(auth)])
+async def voiceid_enroll() -> dict:
+    """Record 3 short phrases from the Mac mic (the app shows what to say) and save the voiceprint."""
+    from . import ears, voiceid
+    clips = []
+    for _ in range(3):
+        db.emit("voice", {"state": "enroll", "n": len(clips) + 1})
+        clips.append(await asyncio.to_thread(ears.record_utterance, 8))
+    try:
+        n = await asyncio.to_thread(voiceid.enroll, clips)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    config.save_settings({"voice_id": True})
+    return {"ok": True, "clips": n}
+
+
+@app.delete("/v1/voiceid", dependencies=[Depends(auth)])
+async def voiceid_forget() -> dict:
+    from . import voiceid
+    voiceid.forget()
+    config.save_settings({"voice_id": False})
+    return {"ok": True}
+
+
 @app.get("/v1/briefing", dependencies=[Depends(auth)])
-async def briefing() -> dict:
-    """Morning briefing: date, weather, today's calendar. Each part is optional; failures are skipped."""
-    import datetime as dt
-
-    from .context import Ctx, State
-    from .guard import Turn
-    load_all()
-    parts = [f"Good {'morning' if dt.datetime.now().hour < 12 else 'day'}, Chandan. It's {dt.datetime.now():%A, %-d %B}."]
-
-    def run(name: str, **args) -> str:
-        s = REGISTRY.get(name)
-        if not s:
-            return ""
-        try:
-            r = s.run(Ctx(Turn(origin="app"), st=State()), **args)
-            return r.text if r.ok else ""
-        except Exception:
-            return ""
-    for name, args in (("weather", {}), ("calendar_events", {"day_offset": 0}), ("timer_list", {})):
-        t = await asyncio.to_thread(run, name, **args)
-        if t and not t.lower().startswith(("no timer", "koi timer")):
-            parts.append(t)
-    text = " ".join(parts)
-    db.kv_set("briefing_today", {"ts": time.time(), "text": text})
-    return {"text": text}
+async def briefing_ep() -> dict:
+    """Morning briefing: date, weather, calendar, deadlines. Failing parts are skipped."""
+    from . import briefing
+    return {"text": await asyncio.to_thread(briefing.morning)}
 
 
 def main() -> None:

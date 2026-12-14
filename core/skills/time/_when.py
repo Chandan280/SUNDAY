@@ -45,6 +45,7 @@ def parse(text: str, now: datetime | None = None) -> tuple[datetime | None, str]
         if w in ("tonight", "aaj raat"):
             part = "night"
         t = (t[:dm.start()] + " " + t[dm.end():])
+    wm_today = False
     if day_off is None:
         wm = WDAY.search(t)
         # "Sunday" is also the assistant's name: only a date when it reads like one ("on sunday", "sunday ko")
@@ -53,6 +54,7 @@ def parse(text: str, now: datetime | None = None) -> tuple[datetime | None, str]
         if wm:
             ahead = (WEEKDAYS[wm.group(1).lower()] - now.weekday()) % 7
             day_off = ahead or (7 if re.search(r"\b(?:next|agle)\b", wm.group(0), re.I) else 0)
+            wm_today = day_off == 0
             t = t[:wm.start()] + " " + t[wm.end():]
     pm_ = PART.search(t)
     if pm_:
@@ -88,4 +90,6 @@ def parse(text: str, now: datetime | None = None) -> tuple[datetime | None, str]
     when = base.replace(hour=hour, minute=minute or 0, second=0, microsecond=0)
     if day_off is None and when <= now:
         when += timedelta(days=1)
+    elif wm_today and when <= now:
+        when += timedelta(days=7)  # "monday 9am" said on Monday at noon → next Monday
     return when, re.sub(r"\s+", " ", t).strip()

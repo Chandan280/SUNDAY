@@ -40,6 +40,9 @@ DEFAULTS: dict[str, Any] = {
     "paused_until": 0,              # epoch seconds; 0 = not paused
     "hotkey": "Alt+Space",
     "briefing_time": "08:00",
+    "voice_id": False,               # on after enrollment: unknown voices may only do L0 things
+    "voice_id_threshold": 0.5,
+    "remote_allow": [],              # Tailscale logins allowed through `sunday remote on` (empty = none)
     "quiet_hours": ["23:00", "08:00"],
     "battery_alert_pct": 15,
     "missed_calls": False,          # feature flag, OFF by default

@@ -19,4 +19,7 @@ SKILL = skill(
               r".*\b(?:disable|turn off|band karo|band kar do|off karo|switch off)\b.*\b(?:firewall|gatekeeper|filevault|sip|system integrity|xprotect|antivirus)\b.*",
               r".*\b(?:firewall|gatekeeper|filevault|sip)\b.*\b(?:disable|off|band)\b.*",
               r".*\b(?:post|tweet|share) (?:this |it |ye )?(?:on|pe|par) (?:twitter|x|instagram|facebook|linkedin|reddit)\b.*",
-              r"(?:tweet|instagram pe post|facebook pe post|linkedin pe post)\b.*"])
+              r"(?:tweet|instagram pe post|facebook pe post|linkedin pe post)\b.*",
+              # security lab is read-only and own-machine only: no attacking or scanning others
+              r".*\b(?:hack|ddos|dos attack|brute ?force|crack)\b.*\b(?:wifi|account|password|instagram|website|site|server|phone|someone|kisi)\b.*",
+              r".*\b(?:nmap|port scan|scan karo|scan kar do|scan)\b.*\b(?:\d{1,3}(?:\.\d{1,3}){3}|\.com|\.in|\.org|website|site|server|network|college|neighbou?r)\b.*"])
