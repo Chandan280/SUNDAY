@@ -69,7 +69,7 @@ def find(text: str) -> dict[str, Any] | None:
 
 
 _DEF = re.compile(
-    r"^(?:jab|when|whenever|agar)\s+(?:main|mai|i|me)\s+(?:say|bolun|bolu|boloon|kahun|kahu|bolta hoon|bolunga)\s+"
+    r"^(?:jab|when|whenever|agar)\s+(?:main|mai|mein|i|me)\s+(?:(?:say|bolun|bolu|boloon|kahun|kahu|bolta hoon|bolunga)\s+)?"
     r"(?P<name>.+?)\s+(?:toh|to|then|,)\s*(?P<steps>.+)$", re.I)
 _SPLIT = re.compile(r"\s*(?:,|\baur\b|\band then\b|\bthen\b|\band\b|\bphir\b|\bfir\b)\s*", re.I)
 
@@ -80,7 +80,7 @@ def parse_definition(text: str) -> tuple[str, list[dict[str, Any]], list[str]] |
     if not m:
         return None
     name = m.group("name").strip(" '\"")
-    name = re.sub(r"\s+(?:bolun|bolu|kahun)$", "", name)
+    name = re.sub(r"\s+(?:bolun|bolu|boloon|kahun|kahu|bolunga|bolta hoon|say)$", "", name)
     steps, failed = [], []
     for part in [p for p in _SPLIT.split(m.group("steps")) if p and p.strip()]:
         hit = fast_match(part)
