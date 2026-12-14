@@ -56,6 +56,16 @@ def turn_context(lang: str, memories: list[str], summary: str | None, extra: str
     bits = [f"{datetime.now():%a %d %b %H:%M}", LANG_RULE[lang]]
     if voice:
         bits.append(VOICE_RULE)
+    else:
+        try:
+            from . import learning
+            rl = learning.pref("reply_length")
+        except Exception:
+            rl = None
+        if rl == "short":
+            bits.append("keep it to 1-2 sentences")
+        elif rl == "long":
+            bits.append("detailed answer ok")
     if memories:
         bits.append("known about him: " + " | ".join(memories))
     if summary:

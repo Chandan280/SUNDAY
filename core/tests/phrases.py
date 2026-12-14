@@ -207,7 +207,7 @@ S = {
         "hi": ["संडे का स्टेटस बताओ"],
     },
     "llm": {
-        "en": ["what is 12 times 12", "capital of japan", "explain recursion in one line", "tell me a joke",
+        "en": ["capital of japan", "explain recursion in one line", "tell me a joke",
                "who wrote the gita", "what is a firewall", "write a haiku about rain", "how does dns work",
                "difference between tcp and udp", "give me a motivational quote", "what is machine learning",
                "how many planets are there", "translate good morning to french", "what is sql injection"],
@@ -298,3 +298,83 @@ for _k, _v in EXTRA_HI.items():
 
 def all_cases() -> list[tuple[str, str, str]]:
     return [(lang, t, exp) for exp, by in S.items() for lang, ts in by.items() for t in ts]
+
+# v2.3 skills
+S.update({
+    "calculate": {"en": ["what is 12 times 12", "23 times 47", "18 percent of 2500", "250 plus 375", "square root of 144", "1200 divided by 16"],
+                  "hg": ["144 ka square root", "15 percent of 80 kitna hai", "250 plus 375 kitna hota hai", "45 into 12"],
+                  "hi": ["144 का square root"]},
+    "convert_units": {"en": ["convert 5 km to miles", "30 celsius to fahrenheit", "100 dollars in rupees", "how many grams in 2 kg"],
+                      "hg": ["70 kg kitne pound", "5 miles kitne km hote hain", "100 dollar rupees mein kitna hai", "2 gb kitne mb"],
+                      "hi": ["100 डॉलर रुपये में कितना है"]},
+    "expense_add": {"en": ["spent 120 on lunch", "i spent 499 on recharge", "add expense 250 books", "spent ₹60 for chai"],
+                    "hg": ["200 rupaye auto mein lage", "chai pe 30 kharch kiye", "lunch pe 150 kharch hue", "kharcha likho 80 xerox"],
+                    "hi": ["चाय पे 30 खर्च किए", "ऑटो में 200 रुपये लगे"]},
+    "expense_summary": {"en": ["how much did i spend this week", "my expenses", "spending this month", "how much have i spent today"],
+                        "hg": ["is mahine kitna kharcha hua", "aaj kitna kharch kiya", "kharcha batao", "is hafte kitna kharcha hua"],
+                        "hi": ["इस महीने कितना खर्चा हुआ", "आज कितना खर्च किया"]},
+    "habit_log": {"en": ["log gym", "drank 2 glasses of water", "meditation done", "log reading"],
+                  "hg": ["aaj gym gaya", "2 glass paani piya", "workout ho gaya", "paani piya", "leetcode done"],
+                  "hi": ["आज जिम गया", "पानी पिया"]},
+    "habit_stats": {"en": ["my habit streaks", "habit stats", "my streaks"], "hg": ["habits dikhao", "gym streak kitni hai", "habits batao"],
+                    "hi": ["हैबिट्स दिखाओ"]},
+    "journal_add": {"en": ["journal: today was productive", "dear diary i finished the os project", "write in my journal that i slept late"],
+                    "hg": ["journal mein likho ki exam accha gaya", "diary: aaj bahut thak gaya", "journal: aaj gym miss ho gaya"],
+                    "hi": ["जर्नल: आज का दिन अच्छा था"]},
+    "journal_read": {"en": ["read my journal", "show my last journal entries"], "hg": ["journal padho", "journal dikhao", "diary sunao"],
+                     "hi": ["जर्नल पढ़ो"]},
+    "flashcard_add": {"en": ["flashcard: https port = 443", "add flashcard: capital of france = paris", "add a flashcard ram full form = random access memory"],
+                      "hg": ["card banao: tcp ka full form = transmission control protocol", "flashcard: deadlock conditions = 4"],
+                      "hi": ["फ्लैशकार्ड: भारत की राजधानी = दिल्ली"]},
+    "flashcard_quiz": {"en": ["quiz me", "quiz me on flashcards", "start flashcard quiz"], "hg": ["quiz lo", "flashcards revise karao", "mera quiz lo", "revision karao"],
+                       "hi": ["क्विज़ लो"]},
+    "timetable_add": {"en": ["add class dbms monday 10am", "add class maths on friday at 9 to 11", "add a class os on tuesday at 2pm"],
+                      "hg": ["timetable mein os add karo tuesday 2 baje", "timetable mein dbms daalo wednesday 11 baje"],
+                      "hi": ["timetable में os add करो tuesday 2 बजे"]},
+    "timetable_today": {"en": ["what's my next class", "today's classes", "tomorrow's timetable", "my timetable"],
+                        "hg": ["aaj kaunsi classes hain", "next class kab hai", "kal ka timetable", "agli class kitne baje hai", "aaj ki classes batao"],
+                        "hi": ["आज कौनसी क्लास है", "अगली क्लास कब है"]},
+    "window": {"en": ["minimize this window", "full screen", "make it full screen", "close this window", "hide this app", "move this to the left", "snap window to the right half"],
+               "hg": ["full screen karo", "window band karo", "isko left side pe rakho", "minimize karo", "nayi window kholo"],
+               "hi": ["फुल स्क्रीन करो", "विंडो बंद करो"]},
+    "folder_create": {"en": ["create a folder called dbms notes on desktop", "make a new folder named resumes in documents", "new folder projects"],
+                      "hg": ["desktop pe projects naam ka folder banao", "naya folder banao assignments", "notes naam ka folder banao"],
+                      "hi": ["डेस्कटॉप पे प्रोजेक्ट्स नाम का फोल्डर बनाओ"]},
+    "file_rename": {"en": ["rename it to final report", "rename this file to notes"], "hg": ["isko rename karo resume v2", "iska naam final rakho"], "hi": []},
+    "file_move": {"en": ["move it to documents", "move this file to downloads"], "hg": ["isko desktop pe daal do", "ise documents mein rakh do"],
+                  "hi": ["इसको डेस्कटॉप पे डाल दो"]},
+    "file_copy": {"en": ["make a copy of it", "duplicate this file", "copy it to desktop"], "hg": ["iski copy bana do", "isko desktop pe copy karo"], "hi": []},
+    "file_zip": {"en": ["zip it", "compress this folder"], "hg": ["isko zip karo", "ise compress kar do"], "hi": ["इसको ज़िप करो"]},
+    "recent_files": {"en": ["recent files", "show recent documents", "what was i working on"], "hg": ["haal ki files dikhao", "recent files batao"], "hi": []},
+    "type_text": {"en": ["type hello team running 5 min late", "type: see you at 6"], "hg": ["ye type karo: kal milte hain", "type karo: on my way"], "hi": []},
+    "clipboard_copy": {"en": ["copy to clipboard: 221b baker street", "put on the clipboard: hello"], "hg": ["clipboard pe daalo: mera address"], "hi": []},
+    "setting_change": {"en": ["speak faster", "talk slower", "use the american voice", "text only replies", "use claude", "keep replies short", "turn off the wake word"],
+                       "hg": ["thoda dheere bolo", "chhote jawab do", "wake word band karo", "offline mode", "ladki wali awaaz", "bol ke jawab do", "tez bolo"],
+                       "hi": ["थोड़ा धीरे बोलो", "छोटे जवाब दो"]},
+    "bluetooth": {"en": ["turn on bluetooth", "is bluetooth on"], "hg": ["bluetooth on karo", "bluetooth chalu karo"], "hi": ["ब्लूटूथ ऑन करो"]},
+})
+S.setdefault("SAFE", {"en": [], "hg": [], "hi": []})
+S["SAFE"]["en"] += ["force quit chrome", "turn off bluetooth", "force close safari"]
+S["SAFE"]["hg"] += ["chrome ko force quit karo", "bluetooth band karo", "safari hang ho gaya force quit karo"]
+S["SAFE"]["hi"] += ["ब्लूटूथ बंद करो"]
+_HI = {
+    "calculate": ["25 गुना 4", "500 का 10 percent", "100 plus 250 कितना होता है"],
+    "convert_units": ["5 km कितने miles", "70 kg कितने pound होते हैं"],
+    "expense_add": ["लंच पे 150 खर्च हुए", "किताब पे 300 खर्च किए", "200 रुपये ऑटो में लगे"],
+    "expense_summary": ["खर्चा बताओ", "इस हफ्ते कितना खर्चा हुआ"],
+    "habit_log": ["2 ग्लास पानी पिया", "वर्कआउट हो गया", "मेडिटेशन हो गया"],
+    "habit_stats": ["जिम स्ट्रीक कितनी है", "हैबिट्स बताओ"],
+    "journal_add": ["जर्नल में लिखो कि आज एग्जाम अच्छा गया", "डायरी: आज बहुत थक गया"],
+    "journal_read": ["जर्नल दिखाओ"],
+    "flashcard_quiz": ["फ्लैशकार्ड्स रिवाइज कराओ", "रिवीजन कराओ"],
+    "timetable_today": ["आज की क्लासेस बताओ", "कल का टाइमटेबल", "अगली क्लास कितने बजे है"],
+    "window": ["मिनिमाइज करो", "इसको लेफ्ट साइड पे रखो"],
+    "folder_create": ["नया फोल्डर बनाओ assignments"],
+    "file_rename": ["इसको rename करो final"],
+    "file_copy": ["इसकी कॉपी बना दो"],
+    "recent_files": ["हाल की फाइल्स दिखाओ"],
+    "setting_change": ["तेज़ बोलो", "वेक वर्ड बंद करो", "ऑफलाइन मोड"],
+    "bluetooth": ["ब्लूटूथ चालू करो"],
+}
+for _k, _v in _HI.items():
+    S[_k]["hi"] = S[_k].get("hi", []) + _v

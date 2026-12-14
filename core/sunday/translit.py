@@ -23,6 +23,16 @@ _DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 # loan words / very common tokens: Devanagari spelling → the Roman form our patterns expect
 LEX = {
+    "मील": "mile", "किलोमीटर": "kilometer", "कॉफी": "coffee", "गए": "gaye", "स्ट्रीक्स": "streaks", "छोटी": "chhoti", "जल्दी": "jaldi",
+    "भाग": "bhag", "दो": "do", "हैं": "hain",
+    "हफ्ते": "hafte", "ग्लास": "glass", "वर्कआउट": "workout", "मेडिटेशन": "meditation", "स्ट्रीक": "streak", "डायरी": "diary",
+    "फ्लैशकार्ड्स": "flashcards", "रिवाइज": "revise", "रिवीजन": "revision", "क्लासेस": "classes", "टाइमटेबल": "timetable",
+    "मिनिमाइज": "minimize", "लेफ्ट": "left", "राइट": "right", "साइड": "side", "कॉपी": "copy", "फाइल्स": "files", "फाइल": "file",
+    "वेक": "wake", "वर्ड": "word", "ऑफलाइन": "offline", "मोड": "mode", "किताब": "kitab", "लंच": "lunch", "एग्जाम": "exam",
+    "जर्नल": "journal", "फ्लैशकार्ड": "flashcard", "क्विज़": "quiz", "क्विज": "quiz", "हैबिट्स": "habits", "जिम": "gym", "फुल": "full",
+    "स्क्रीन": "screen", "विंडो": "window", "डॉलर": "dollar", "रुपये": "rupees", "धीरे": "dheere", "छोटे": "chhote", "पढ़ो": "padho",
+    "थोड़ा": "thoda", "ब्लूटूथ": "bluetooth", "ज़िप": "zip", "जिप": "zip", "क्लास": "class", "कौनसी": "kaunsi", "अगली": "agli",
+    "खर्चा": "kharcha", "खर्च": "kharch", "ऑटो": "auto", "चाय": "chai", "पानी": "paani", "पिया": "piya", "डेस्कटॉप": "desktop", "फोल्डर": "folder",
     "जोक": "joke", "जोक्स": "jokes", "शायरी": "shayari", "कहानी": "kahani", "कविता": "kavita", "चुटकुला": "chutkula",
     "शुरू": "shuru", "खत्म": "khatam", "ख़त्म": "khatam", "डेडलाइन": "deadline", "डेडलाइन्स": "deadlines", "असाइनमेंट": "assignment",
     "डीबीएमएस": "dbms", "ब्रीफिंग": "briefing", "समरी": "summary", "पोर्ट्स": "ports", "फ़ायरवॉल": "firewall", "फायरवॉल": "firewall",

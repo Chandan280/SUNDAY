@@ -106,3 +106,10 @@ def human_secs(sec: int) -> str:
 
 def clean_name(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip(" .,'\"")
+
+
+def recase(ctx, s: str) -> str:
+    """Restore the user's original capitalisation for a span the router lower-cased."""
+    raw = getattr(ctx, "raw", "") or ""
+    i = raw.lower().find(s.lower())
+    return raw[i:i + len(s)] if s and i >= 0 else s
