@@ -241,6 +241,8 @@ _WSPELL = {"volyoom": "volume", "voloom": "volume", "yootyoob": "youtube", "yoot
            "saafaari": "safari", "safaari": "safari", "seti": "set", "taimar": "timer", "taaimar": "timer",
            "minat": "minute", "minats": "minutes", "veather": "weather", "wedar": "weather", "rimaind": "remind",
            "sam": "some", "end": "and", "yootyoob": "youtube", "spotifai": "spotify", "vhat": "what", "vot": "what"}
+_FIXES = [(re.compile(r"\bmausam kaisa (?:aaya|aya|aayaa|raha|rahega|rehne wala) hai\b"), "mausam kaisa hai"),
+          (re.compile(r"\bkitna (?:padta|parha|parda|pada)\b"), "kitna padha")]
 _KAAM = re.compile(r"\b(volume|awaaz|aawaz|sound|brightness|roshni|light)( thoda| thodi| aur| zara)? kaam\b")
 
 
@@ -268,6 +270,8 @@ def normalize(text: str) -> str:
     t = _LEAD.sub("", t, count=1).strip()
     t = " ".join(_TYPO.get(_whisper_spelling(w), _whisper_spelling(w)) for w in t.split())
     t = _KAAM.sub(r"\1 kam", t)
+    for rx, rep in _FIXES:
+        t = rx.sub(rep, t)
     t = re.sub(r",\s*", " ", t) if len(t) < 60 else t
     t = _POLITE_TAIL.sub("", t).strip()
     return t

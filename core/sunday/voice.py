@@ -123,6 +123,12 @@ class Speaker:
                 self.buf = self.buf[m.end():]
                 self._sent_any = True
                 self._synth_q.put(m.group(1))
+            elif not _SENT_END.match(self.buf) and len(self.buf.split()) >= 7 and len(self.buf) >= 32 and self.buf[-1] == " ":
+                # no punctuation yet after ~6 words: speak them now (the LLM makes ~20 words/s, TTS keeps up)
+                head = self.buf.rstrip()
+                self.buf = ""
+                self._sent_any = True
+                self._synth_q.put(head)
         while True:
             m = _SENT_END.match(self.buf)
             if not m:

@@ -57,7 +57,7 @@ async def stream(clip: np.ndarray, lead_s: float = 0.3, tail_s: float = 1.5, noi
     tok = config.TOKEN_PATH.read_text().strip()
     url = f"ws://{config.HOST}:{config.PORT}/v1/audio"
     t_speech_end = 0.0
-    async with websockets.connect(url, additional_headers={"Authorization": f"Bearer {tok}"}, max_size=None) as ws:
+    async with websockets.connect(url, additional_headers={"Authorization": f"Bearer {tok}", "X-Sunday-Source": "test"}, max_size=None) as ws:
         n = 480
         t0 = time.time()
         speech_end_idx = int(SR * lead_s) + len(clip)

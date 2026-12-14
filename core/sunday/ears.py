@@ -47,6 +47,28 @@ MIN_SPEECH_S = 0.4
 MAX_CLIP_S = 10.0
 
 
+_silero = None
+
+
+def silero_speech_seconds(audio: np.ndarray, thr: float = 0.5) -> float | None:
+    """Seconds of speech per Silero VAD (bundled with openWakeWord). None if unavailable."""
+    global _silero
+    try:
+        if _silero is None:
+            from openwakeword.vad import VAD as SVAD
+            _silero = SVAD()
+        _silero.reset_states()
+        pcm = (np.clip(audio, -1, 1) * 32767).astype(np.int16)
+        n = len(pcm) // 480 * 480
+        hits = 0
+        for i in range(0, n, 480):
+            if _silero.predict(pcm[i:i + 480]) >= thr:
+                hits += 1
+        return hits * 0.03
+    except Exception:
+        return None
+
+
 def vad_trim(audio: np.ndarray, aggressiveness: int = 2) -> tuple[np.ndarray | None, float]:
     """Keep only the span with speech (+ small margins). Returns (audio|None, seconds of speech)."""
     if audio is None or len(audio) < SR * 0.1:
@@ -61,6 +83,12 @@ def vad_trim(audio: np.ndarray, aggressiveness: int = 2) -> tuple[np.ndarray | N
     speech_s = len(idx) * 0.03
     if not idx or speech_s < MIN_SPEECH_S:
         return None, speech_s
+    # second, stricter gate: WebRTC VAD passes hum, fans and typing; Silero (a neural VAD) doesn't
+    sil = silero_speech_seconds(audio)
+    if sil is not None:
+        speech_s = min(speech_s, sil)
+        if sil < MIN_SPEECH_S:
+            return None, sil
     start = max(0, (idx[0] - 7) * f)            # 0.2 s before
     end = min(len(audio), (idx[-1] + 11) * f)   # 0.3 s after
     return audio[start:end][: int(SR * MAX_CLIP_S)], speech_s

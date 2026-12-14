@@ -499,12 +499,13 @@ async def audio_ws(ws: WebSocket) -> None:
             or host not in ("127.0.0.1", "localhost")):
         await ws.close(code=1008)
         return
+    src = "test" if ws.headers.get("x-sunday-source") == "test" else "app"
     await ws.accept()
     try:
         while True:
             b = await ws.receive_bytes()
             if b and len(b) <= 64000:
-                audio_hub.push_pcm16(b, "app")
+                audio_hub.push_pcm16(b, src)
     except WebSocketDisconnect:
         pass
     except Exception:

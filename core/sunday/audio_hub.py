@@ -25,8 +25,17 @@ _local_thread: threading.Thread | None = None
 _local_stop = threading.Event()
 
 
+_test_until = 0.0
+
+
 def push(x: np.ndarray, source: str) -> None:
-    """x: float32 mono 16 kHz."""
+    """x: float32 mono 16 kHz. While a diagnostic ("test") stream is active, the live mic is ignored
+    so the two never mix."""
+    global _test_until
+    if source == "test":
+        _test_until = time.time() + 1.0
+    elif time.time() < _test_until:
+        return
     STATS["source"] = source
     STATS["last_frame"] = time.time()
     STATS["frames"] += 1
@@ -60,7 +69,7 @@ def recent(seconds: float = 0.6) -> np.ndarray:
 
 
 def app_connected(within: float = 1.5) -> bool:
-    return STATS["source"] == "app" and time.time() - STATS["last_frame"] < within
+    return STATS["source"] in ("app", "test") and time.time() - STATS["last_frame"] < within
 
 
 def live(within: float = 1.5) -> bool:

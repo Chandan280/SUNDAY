@@ -1,3 +1,5 @@
+mod mic;
+
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -71,6 +73,8 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(ActivationPolicy::Accessory);
+
+            mic::start();
 
             let gs = app.global_shortcut();
             let _ = gs.register(Shortcut::new(Some(Modifiers::ALT), Code::Space));
