@@ -366,6 +366,85 @@ async def pref_del(key: str) -> dict:
     return {"ok": True}
 
 
+# ---------------- voice ----------------
+@app.get("/v1/voice/state", dependencies=[Depends(auth)])
+async def voice_state() -> dict:
+    from . import voice_loop
+    return voice_loop.STATE
+
+
+@app.get("/v1/voice/stream", dependencies=[Depends(auth)])
+async def voice_stream():
+    from . import voice_loop
+
+    async def gen():
+        while True:
+            yield _sse({k: voice_loop.STATE[k] for k in ("state", "level", "transcript", "reply", "error")})
+            await asyncio.sleep(0.05)
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+@app.post("/v1/voice/listen", dependencies=[Depends(auth)])
+async def voice_listen() -> dict:
+    from . import voice_loop
+    if config.load_settings().get("meeting_mode"):
+        return {"ok": False, "error": "meeting mode"}
+    voice_loop.listen_once()
+    return {"ok": True}
+
+
+class SpeakIn(BaseModel):
+    text: str = Field(..., max_length=2000)
+    voice: str | None = Field(None, max_length=20, pattern=r"^[a-z]{2}_[a-z]+$")
+    format: Literal["wav", "ogg", "play"] = "play"
+
+
+@app.post("/v1/tts", dependencies=[Depends(auth)])
+async def tts(body: SpeakIn):
+    from fastapi import Response
+
+    from . import voice
+    samples = await asyncio.to_thread(voice.synth, voice.clean_for_speech(body.text), body.voice)
+    if body.format == "play":
+        import sounddevice as sd
+        await asyncio.to_thread(lambda: (sd.play(samples, voice.SR), sd.wait()))
+        return {"ok": True}
+    data = await asyncio.to_thread(voice.to_ogg_opus if body.format == "ogg" else voice.to_wav, samples)
+    return Response(data, media_type="audio/ogg" if body.format == "ogg" else "audio/wav")
+
+
+@app.post("/v1/stt", dependencies=[Depends(auth)])
+async def stt(request: Request) -> dict:
+    """Body: raw audio bytes (ogg/m4a/wav). Never stored."""
+    from . import ears
+    data = await request.body()
+    if not data or len(data) > 25_000_000:
+        raise HTTPException(400, "bad audio")
+    suffix = {"audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/wav": ".wav"}.get(
+        request.headers.get("content-type", ""), ".ogg")
+    return await asyncio.to_thread(ears.transcribe_bytes, data, suffix)
+
+
+@app.post("/v1/ocr", dependencies=[Depends(auth)])
+async def ocr(request: Request) -> dict:
+    """Body: image bytes. Returns text (treat as UNTRUSTED)."""
+    import tempfile
+    from pathlib import Path
+
+    from skills.screen.read_screen import ocr_image
+    data = await request.body()
+    if not data or len(data) > 20_000_000:
+        raise HTTPException(400, "bad image")
+    fd, tmp = tempfile.mkstemp(suffix=".img", dir=config.TMP_DIR)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        text = await asyncio.to_thread(ocr_image, tmp)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return {"text": text[:20000]}
+
+
 # ---------------- today (dashboard) ----------------
 @app.get("/v1/today", dependencies=[Depends(auth)])
 async def today() -> dict:

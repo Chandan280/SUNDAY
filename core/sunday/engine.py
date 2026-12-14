@@ -345,6 +345,11 @@ def _maybe_summarize(session: str, model: str) -> None:
         return
 
     async def job() -> None:
+        # wait until the conversation goes idle so we never evict the hot KV cache mid-chat
+        last_id = rows[-1]["id"]
+        await asyncio.sleep(120)
+        if memory.recent(session, 1) and memory.recent(session, 1)[-1]["id"] != last_id:
+            return
         convo = "\n".join(f"{r['role']}: {r['text'][:400]}" for r in rows)
         prev = memory.latest_summary(session) or ""
         try:
