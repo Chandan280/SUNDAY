@@ -90,7 +90,7 @@ def _wake_check(audio: np.ndarray) -> tuple[bool, str]:
     return bool(_WAKE.search(t)), t
 
 
-def _speak_reply(text: str, session: str) -> dict:
+def _speak_reply(text: str, session: str, speaker_ok: bool = True) -> dict:
     """Run the engine and speak streamed sentences. Returns timing info."""
     from . import engine
     t_heard = time.perf_counter()
@@ -100,7 +100,7 @@ def _speak_reply(text: str, session: str) -> dict:
     done: dict = {}
 
     async def go():
-        async for ev in engine.handle(text, session=session, origin="voice", voice=True):
+        async for ev in engine.handle(text, session=session, origin="voice", voice=True, speaker_ok=speaker_ok):
             if ev["type"] == "token":
                 if STATE["state"] != "speaking":
                     set_state("speaking")
@@ -203,7 +203,12 @@ def _run() -> None:
                 continue
             STATE["transcript"] = text
             db.emit("heard", {"text": text, "stt_ms": r["ms"]})
-            _speak_reply(text, "voice")
+            try:
+                from . import voiceid
+                owner = voiceid.is_owner(audio)
+            except Exception:
+                owner = not config.load_settings().get("voice_id")  # voice ID on but broken: fail closed (L0 only)
+            _speak_reply(text, "voice", speaker_ok=owner)
         except Exception as e:
             STATE["error"] = str(e)[:200]
             set_state("idle", level=0.0)

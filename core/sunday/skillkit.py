@@ -235,6 +235,23 @@ def _build_vocab() -> None:
     _VOCAB[:] = sorted(words)
 
 
+_WSPELL = {"volyoom": "volume", "voloom": "volume", "yootyoob": "youtube", "yootyoobe": "youtube", "yutyub": "youtube",
+           "braitnes": "brightness", "braightnes": "brightness", "mujik": "music", "myoozik": "music"}
+_KAAM = re.compile(r"\b(volume|awaaz|aawaz|sound|brightness|roshni|light)( thoda| thodi| aur| zara)? kaam\b")
+
+
+def _whisper_spelling(w: str) -> str:
+    """The Hinglish Whisper model doubles long vowels (thodaa, chalaao, gaanaa). Fold them back to the
+    common chat spelling the patterns use. Only for words of 5+ letters, so short words (aao, haan) stay."""
+    if w in _WSPELL:
+        return _WSPELL[w]
+    if len(w) >= 5 and w.isalpha():
+        w = re.sub(r"aao$", "ao", w)
+        w = re.sub(r"(?<=\w\w)aa$", "a", w)
+        w = re.sub(r"(?<=\w\w)ee$", "i", w)
+    return w
+
+
 def normalize(text: str) -> str:
     t = unicodedata.normalize("NFKC", text).strip()
     if translit.has_devanagari(t):
@@ -245,7 +262,8 @@ def normalize(text: str) -> str:
     t = re.sub(r"[?!.,;:]+$", "", t).strip()
     t = re.sub(r"^[,.!\s]+", "", t)
     t = _LEAD.sub("", t, count=1).strip()
-    t = " ".join(_TYPO.get(w, w) for w in t.split())
+    t = " ".join(_TYPO.get(_whisper_spelling(w), _whisper_spelling(w)) for w in t.split())
+    t = _KAAM.sub(r"\1 kam", t)
     t = re.sub(r",\s*", " ", t) if len(t) < 60 else t
     t = _POLITE_TAIL.sub("", t).strip()
     return t

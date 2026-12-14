@@ -476,6 +476,36 @@ async def voices() -> list[dict]:
     return [{"id": k, "label": v[0], "lang": v[1]} for k, v in voice.VOICES.items()]
 
 
+@app.get("/v1/voiceid", dependencies=[Depends(auth)])
+async def voiceid_state() -> dict:
+    from . import voiceid
+    return {"enrolled": voiceid.enrolled(), "enabled": bool(config.load_settings().get("voice_id"))}
+
+
+@app.post("/v1/voiceid/enroll", dependencies=[Depends(auth)])
+async def voiceid_enroll() -> dict:
+    """Record 3 short phrases from the Mac mic (the app shows what to say) and save the voiceprint."""
+    from . import ears, voiceid
+    clips = []
+    for _ in range(3):
+        db.emit("voice", {"state": "enroll", "n": len(clips) + 1})
+        clips.append(await asyncio.to_thread(ears.record_utterance, 8))
+    try:
+        n = await asyncio.to_thread(voiceid.enroll, clips)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    config.save_settings({"voice_id": True})
+    return {"ok": True, "clips": n}
+
+
+@app.delete("/v1/voiceid", dependencies=[Depends(auth)])
+async def voiceid_forget() -> dict:
+    from . import voiceid
+    voiceid.forget()
+    config.save_settings({"voice_id": False})
+    return {"ok": True}
+
+
 @app.get("/v1/briefing", dependencies=[Depends(auth)])
 async def briefing_ep() -> dict:
     """Morning briefing: date, weather, calendar, deadlines. Failing parts are skipped."""

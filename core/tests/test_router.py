@@ -100,3 +100,10 @@ def test_l2_dev_and_trash(ctx):
     for t in ["isko delete karo", "delete this file", "ye file trash mein daalo"]:
         m = fast_match(t, ctx)
         assert m and m.skill.name == "file_trash" and m.skill.level == "L2", t
+
+
+def test_whisper_hinglish_spellings(fresh_db):
+    from tests.test_phrases import route
+    for t, want in [("volyoom thodaa kaam karo.", "volume_change"), ("YouTube kholo aur gaanaa chalaao.", "youtube_play"),
+                    ("braitnes badhaao", "brightness"), ("timer lagao 5 minute ka", "timer_set")]:
+        assert route(t)[0] == want, t

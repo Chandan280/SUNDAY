@@ -386,10 +386,33 @@ def remote() -> int:
     return subprocess.call([TS, "serve", "status"])
 
 
+def voice_enroll() -> int:
+    """sunday voice-enroll: say 3 sentences; saves your voiceprint and turns voice ID on."""
+    sys.path.insert(0, str(CORE))
+    from . import config, ears, voiceid
+    lines = ["Sunday, what's on my calendar today?", "Aaj mausam kaisa rahega, batao.", "Set a timer for twenty five minutes."]
+    clips = []
+    for i, l in enumerate(lines, 1):
+        input(f"[{i}/3] Press Enter, then say: “{l}” ")
+        clips.append(ears.record_utterance(8))
+    voiceid.enroll(clips)
+    config.save_settings({"voice_id": True})
+    print("✓ voice ID on. Other voices can now only do L0 (read-only) things. Undo: sunday voice-forget")
+    return 0
+
+
+def voice_forget() -> int:
+    from . import config, voiceid
+    voiceid.forget()
+    config.save_settings({"voice_id": False})
+    print("voiceprint deleted; voice ID off")
+    return 0
+
+
 def main() -> None:
     cmds = {"install": install, "deploy": lambda: 0 if deploy() else 1, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
             "doctor": doctor, "rotate-logs": rotate_logs, "watchdog": watchdog, "backup": backup,
-            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote,
+            "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update, "remote": remote, "voice-enroll": voice_enroll, "voice-forget": voice_forget,
             "test": lambda: subprocess.call([str(PY), "-m", "pytest", "-q"], cwd=CORE),
             "e2e": lambda: subprocess.call([str(PY), "scripts/e2e.py"], cwd=CORE)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
