@@ -95,7 +95,7 @@ class Bot:
                 t = ev.get("type")
                 if t == "token":
                     buf += ev["text"]
-                    if msg_id is None and len(buf.strip()) >= 2:
+                    if msg_id is None and len(buf.strip()) >= 12:
                         m = await self.send(buf)
                         msg_id = m and m["message_id"]
                         last_edit = time.time()

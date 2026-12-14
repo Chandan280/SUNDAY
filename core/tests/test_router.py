@@ -89,3 +89,14 @@ def test_context_followup(ctx):
     ctx.remember("app", "Safari")
     m = fast_match("isko band karo", ctx)
     assert m and m.skill.name == "app_quit" and m.args == {"name": "Safari"}
+
+
+def test_l2_dev_and_trash(ctx):
+    from sunday.skillkit import fast_match
+    ctx.raw = "run command: ls ~/Desktop"
+    m = fast_match(ctx.raw, ctx)
+    assert m.skill.name == "run_terminal" and m.args["command"] == "ls ~/Desktop" and m.skill.level == "L2"
+    ctx.remember("file", "/Users/x/a.txt")
+    for t in ["isko delete karo", "delete this file", "ye file trash mein daalo"]:
+        m = fast_match(t, ctx)
+        assert m and m.skill.name == "file_trash" and m.skill.level == "L2", t

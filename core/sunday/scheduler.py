@@ -4,6 +4,7 @@ Timers/reminders the user set are urgent and always fire.
 """
 from __future__ import annotations
 
+import threading
 import asyncio
 import json
 import subprocess
@@ -92,6 +93,26 @@ def _check_downloads() -> None:
         _dl_seen.add(name)
 
 
+_busy: set[str] = set()
+
+
+def _bg(name: str, fn) -> None:
+    """Run a blocking check in a worker thread, never on the event loop. Folder reads can hang
+    on a macOS privacy prompt (e.g. ~/Downloads) and must not freeze the API."""
+    if name in _busy:
+        return
+    _busy.add(name)
+
+    def run():
+        try:
+            fn()
+        except Exception:
+            pass
+        finally:
+            _busy.discard(name)
+    threading.Thread(target=run, name=f"sched-{name}", daemon=True).start()
+
+
 async def loop() -> None:
     tick = 0
     while True:
@@ -99,9 +120,9 @@ async def loop() -> None:
             for j in due_jobs():
                 fire(j)
             if tick % 60 == 0:
-                _check_battery()
+                _bg("battery", _check_battery)
             if tick % 10 == 0 and config.load_settings().get("downloads_watch"):
-                _check_downloads()
+                _bg("downloads", _check_downloads)
         except Exception:
             pass
         tick += 1

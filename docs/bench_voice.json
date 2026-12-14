@@ -1,0 +1,639 @@
+{
+ "stt": {
+  "mlx-community/whisper-large-v3-turbo": {
+   "route_acc": "9/18",
+   "wer_roman": 0.577,
+   "ms_median": 2551,
+   "rows": [
+    {
+     "voice": "Rishi",
+     "ref": "Open Safari",
+     "hyp": "Open Safari.",
+     "wer": 0.0,
+     "ms": 2274,
+     "routed": "app_open",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Set a timer for five minutes",
+     "hyp": "Set a timer for 5 minutes.",
+     "wer": 0.17,
+     "ms": 3486,
+     "routed": "timer_set",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "What's the weather like today",
+     "hyp": "What's the weather like today?",
+     "wer": 0.0,
+     "ms": 3384,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Remind me in ten minutes to call mom",
+     "hyp": "Remind me in 10 minutes to call mom.",
+     "wer": 0.12,
+     "ms": 3441,
+     "routed": "reminder_create",
+     "route_ok": true
+    },
+    {
+     "voice": "Aman",
+     "ref": "Play believer on YouTube",
+     "hyp": "Play Believer on YouTube.",
+     "wer": 0.0,
+     "ms": 3524,
+     "routed": "youtube_play",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "VS Code kholo",
+     "hyp": "VS Code Collo",
+     "wer": 0.33,
+     "ms": 2818,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Volume thoda kam karo",
+     "hyp": "Volume थोड़ा काम करो.",
+     "wer": 0.75,
+     "ms": 2695,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Kal ka schedule batao",
+     "hyp": "कल का शेडूल बाते ओ.",
+     "wer": 1.25,
+     "ms": 2423,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Aman",
+     "ref": "Paanch minute ka timer lagao",
+     "hyp": "5 minute का टिमर लगाओ.",
+     "wer": 0.8,
+     "ms": 2577,
+     "routed": "music_play",
+     "route_ok": false
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Agla gaana chalao",
+     "hyp": "अगला गाना चाले ओ.",
+     "wer": 1.33,
+     "ms": 2726,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Aman",
+     "ref": "Mausam kaisa hai aaj",
+     "hyp": "मौसम कैसा है आज?",
+     "wer": 1.0,
+     "ms": 2533,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Screen pe kya hai",
+     "hyp": "Screen पे क्या है?",
+     "wer": 0.75,
+     "ms": 2399,
+     "routed": "read_screen",
+     "route_ok": true
+    },
+    {
+     "voice": "Aman",
+     "ref": "Arijit ke gaane lagao",
+     "hyp": "अरिजित के गाने लागाओ.",
+     "wer": 1.0,
+     "ms": 2569,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Lekha",
+     "ref": "सफारी खोलो",
+     "hyp": "सखारी खोलो.",
+     "wer": 0.5,
+     "ms": 2509,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Lekha",
+     "ref": "पांच मिनट का टाइमर लगाओ",
+     "hyp": "5 Minutes का timer लगाओ.",
+     "wer": 0.6,
+     "ms": 2519,
+     "routed": "timer_set",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "आज मौसम कैसा है",
+     "hyp": "आज मौसम कैसा है?",
+     "wer": 0.0,
+     "ms": 2521,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "कल का शेड्यूल बताओ",
+     "hyp": "Căl că șediu-l bătau.",
+     "wer": 1.25,
+     "ms": 2533,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Lekha",
+     "ref": "अगला गाना चलाओ",
+     "hyp": "Agla gana chalaw!",
+     "wer": 1.0,
+     "ms": 2474,
+     "routed": null,
+     "route_ok": false
+    }
+   ]
+  },
+  "mayank-dubey-ai/whisper-large-v3-turbo-hinglish-mlx": {
+   "route_acc": "12/18",
+   "wer_roman": 0.205,
+   "ms_median": 2419,
+   "rows": [
+    {
+     "voice": "Rishi",
+     "ref": "Open Safari",
+     "hyp": "Open Safari.",
+     "wer": 0.0,
+     "ms": 2238,
+     "routed": "app_open",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Set a timer for five minutes",
+     "hyp": "Set a timer for five minutes.",
+     "wer": 0.0,
+     "ms": 2533,
+     "routed": "timer_set",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "What's the weather like today",
+     "hyp": "What's the weather like today?",
+     "wer": 0.0,
+     "ms": 2447,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Remind me in ten minutes to call mom",
+     "hyp": "Remind me in 10 minutes to call mom.",
+     "wer": 0.12,
+     "ms": 2443,
+     "routed": "reminder_create",
+     "route_ok": true
+    },
+    {
+     "voice": "Aman",
+     "ref": "Play believer on YouTube",
+     "hyp": "Play believer on YouTube.",
+     "wer": 0.0,
+     "ms": 2432,
+     "routed": "youtube_play",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "VS Code kholo",
+     "hyp": "Verses code kolo.",
+     "wer": 0.67,
+     "ms": 2471,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Volume thoda kam karo",
+     "hyp": "volume thoda kaam karo.",
+     "wer": 0.25,
+     "ms": 2395,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Kal ka schedule batao",
+     "hyp": "Kal ka schedule baite o.",
+     "wer": 0.5,
+     "ms": 2419,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Aman",
+     "ref": "Paanch minute ka timer lagao",
+     "hyp": "5 minute ka timer lagao.",
+     "wer": 0.2,
+     "ms": 2419,
+     "routed": "timer_set",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Agla gaana chalao",
+     "hyp": "Agla gaana chale o.",
+     "wer": 0.67,
+     "ms": 2416,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Aman",
+     "ref": "Mausam kaisa hai aaj",
+     "hyp": "Mausam kaisa hai aaj?",
+     "wer": 0.0,
+     "ms": 2413,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Rishi",
+     "ref": "Screen pe kya hai",
+     "hyp": "Screen pe kyaa hai?",
+     "wer": 0.25,
+     "ms": 2396,
+     "routed": null,
+     "route_ok": false
+    },
+    {
+     "voice": "Aman",
+     "ref": "Arijit ke gaane lagao",
+     "hyp": "Arijit ke gaane lagao.",
+     "wer": 0.0,
+     "ms": 2489,
+     "routed": "music_mood",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "सफारी खोलो",
+     "hyp": "Safari kholo.",
+     "wer": 1.0,
+     "ms": 2354,
+     "routed": "app_open",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "पांच मिनट का टाइमर लगाओ",
+     "hyp": "5 minute ka timer lagao.",
+     "wer": 1.0,
+     "ms": 2378,
+     "routed": "timer_set",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "आज मौसम कैसा है",
+     "hyp": "Aaj mausam kaisa hai?",
+     "wer": 1.0,
+     "ms": 2421,
+     "routed": "weather",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "कल का शेड्यूल बताओ",
+     "hyp": "Kal ka schedule batao?",
+     "wer": 1.0,
+     "ms": 2422,
+     "routed": "calendar_events",
+     "route_ok": true
+    },
+    {
+     "voice": "Lekha",
+     "ref": "अगला गाना चलाओ",
+     "hyp": "Agla gana chalao.",
+     "wer": 1.0,
+     "ms": 2391,
+     "routed": "music_play",
+     "route_ok": false
+    }
+   ]
+  }
+ },
+ "tts": {
+  "hm_omega": {
+   "intelligibility": {
+    "english": 88.9,
+    "hinglish": 27.0,
+    "hindi": 99.2
+   },
+   "synth_ms_median": 934,
+   "rtf_median": 0.3,
+   "rows": [
+    {
+     "lang": "english",
+     "text": "Done, Chandan. Your timer is set for five minutes.",
+     "hyp": "Done Shandon, your timer is set for 5 minutes.",
+     "sim": 90.10989010989012,
+     "synth_ms": 945,
+     "rtf": 0.28
+    },
+    {
+     "lang": "english",
+     "text": "It's sixteen degrees in Dehradun with a light breeze.",
+     "hyp": "It's 16 degrees in Deradon with a light breeze.",
+     "sim": 87.75510204081633,
+     "synth_ms": 983,
+     "rtf": 0.28
+    },
+    {
+     "lang": "hinglish",
+     "text": "Theek hai Chandan, Safari khol diya.",
+     "hyp": "तीक हाई शेंदन, safari काल दिया.",
+     "sim": 34.92063492063492,
+     "synth_ms": 814,
+     "rtf": 0.31
+    },
+    {
+     "lang": "hinglish",
+     "text": "Kal subah nau baje aapki OOAD class hai.",
+     "hyp": "काल सबर नाव बेज आपकी उवद क्लास हाई.",
+     "sim": 19.17808219178082,
+     "synth_ms": 924,
+     "rtf": 0.3
+    },
+    {
+     "lang": "hindi",
+     "text": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "hyp": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "sim": 100.0,
+     "synth_ms": 993,
+     "rtf": 0.38
+    },
+    {
+     "lang": "hindi",
+     "text": "आज देहरादून में मौसम साफ़ रहेगा।",
+     "hyp": "आज देहरादून में मौसम साफ रहेगा।",
+     "sim": 98.41269841269842,
+     "synth_ms": 863,
+     "rtf": 0.3
+    }
+   ]
+  },
+  "hm_psi": {
+   "intelligibility": {
+    "english": 91.1,
+    "hinglish": 45.4,
+    "hindi": 99.2
+   },
+   "synth_ms_median": 831,
+   "rtf_median": 0.29,
+   "rows": [
+    {
+     "lang": "english",
+     "text": "Done, Chandan. Your timer is set for five minutes.",
+     "hyp": "Done, Shandan. Your timer is set for 5 minutes.",
+     "sim": 92.3076923076923,
+     "synth_ms": 995,
+     "rtf": 0.31
+    },
+    {
+     "lang": "english",
+     "text": "It's sixteen degrees in Dehradun with a light breeze.",
+     "hyp": "It's 16 degrees in Deradun with a light breeze.",
+     "sim": 89.79591836734694,
+     "synth_ms": 973,
+     "rtf": 0.29
+    },
+    {
+     "lang": "hinglish",
+     "text": "Theek hai Chandan, Safari khol diya.",
+     "hyp": "Theik Hai Shandan, Safari called here.",
+     "sim": 71.42857142857143,
+     "synth_ms": 771,
+     "rtf": 0.29
+    },
+    {
+     "lang": "hinglish",
+     "text": "Kal subah nau baje aapki OOAD class hai.",
+     "hyp": "कैल सब नाव, बेज आपकी उवद क्लास हाई.",
+     "sim": 19.444444444444443,
+     "synth_ms": 877,
+     "rtf": 0.29
+    },
+    {
+     "lang": "hindi",
+     "text": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "hyp": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "sim": 100.0,
+     "synth_ms": 749,
+     "rtf": 0.29
+    },
+    {
+     "lang": "hindi",
+     "text": "आज देहरादून में मौसम साफ़ रहेगा।",
+     "hyp": "आज देहरादून में मौसम साफ रहेगा।",
+     "sim": 98.41269841269842,
+     "synth_ms": 786,
+     "rtf": 0.29
+    }
+   ]
+  },
+  "am_michael": {
+   "intelligibility": {
+    "english": 87.1,
+    "hinglish": 73.2,
+    "hindi": 14.8
+   },
+   "synth_ms_median": 810,
+   "rtf_median": 0.28500000000000003,
+   "rows": [
+    {
+     "lang": "english",
+     "text": "Done, Chandan. Your timer is set for five minutes.",
+     "hyp": "Done Shandon. Your timer is set for 5 minutes.",
+     "sim": 90.10989010989012,
+     "synth_ms": 1017,
+     "rtf": 0.3
+    },
+    {
+     "lang": "english",
+     "text": "It's sixteen degrees in Dehradun with a light breeze.",
+     "hyp": "It's 16 degrees in Derridoon with a light breeze.",
+     "sim": 84.0,
+     "synth_ms": 978,
+     "rtf": 0.28
+    },
+    {
+     "lang": "hinglish",
+     "text": "Theek hai Chandan, Safari khol diya.",
+     "hyp": "Theke High Shandon, Safari Kaldia.",
+     "sim": 78.78787878787878,
+     "synth_ms": 785,
+     "rtf": 0.28
+    },
+    {
+     "lang": "hinglish",
+     "text": "Kal subah nau baje aapki OOAD class hai.",
+     "hyp": "Cal sub-enow beige opki uud class high.",
+     "sim": 67.53246753246754,
+     "synth_ms": 814,
+     "rtf": 0.29
+    },
+    {
+     "lang": "hindi",
+     "text": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "hyp": "Cheek hai chandan, chai mar laga diya hai.",
+     "sim": 17.14285714285714,
+     "synth_ms": 742,
+     "rtf": 0.28
+    },
+    {
+     "lang": "hindi",
+     "text": "आज देहरादून में मौसम साफ़ रहेगा।",
+     "hyp": "Ajdeer Adunmeh, Maasam Safra Hega.",
+     "sim": 12.5,
+     "synth_ms": 806,
+     "rtf": 0.29
+    }
+   ]
+  },
+  "am_fenrir": {
+   "intelligibility": {
+    "english": 87.1,
+    "hinglish": 74.5,
+    "hindi": 16.1
+   },
+   "synth_ms_median": 664,
+   "rtf_median": 0.275,
+   "rows": [
+    {
+     "lang": "english",
+     "text": "Done, Chandan. Your timer is set for five minutes.",
+     "hyp": "Done Shandon, your timer is set for 5 minutes.",
+     "sim": 90.10989010989012,
+     "synth_ms": 723,
+     "rtf": 0.28
+    },
+    {
+     "lang": "english",
+     "text": "It's sixteen degrees in Dehradun with a light breeze.",
+     "hyp": "It's 16 degrees in Derridoon with a light breeze.",
+     "sim": 84.0,
+     "synth_ms": 790,
+     "rtf": 0.28
+    },
+    {
+     "lang": "hinglish",
+     "text": "Theek hai Chandan, Safari khol diya.",
+     "hyp": "The Kai Shandon Safari Call Dia.",
+     "sim": 76.92307692307692,
+     "synth_ms": 578,
+     "rtf": 0.27
+    },
+    {
+     "lang": "hinglish",
+     "text": "Kal subah nau baje aapki OOAD class hai.",
+     "hyp": "Kalsubinau beige opki uud class high.",
+     "sim": 72.0,
+     "synth_ms": 653,
+     "rtf": 0.27
+    },
+    {
+     "lang": "hindi",
+     "text": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "hyp": "Tic he chunden chimer laga dia hai.",
+     "sim": 18.75,
+     "synth_ms": 578,
+     "rtf": 0.27
+    },
+    {
+     "lang": "hindi",
+     "text": "आज देहरादून में मौसम साफ़ रहेगा।",
+     "hyp": "I will be able to get the same information.",
+     "sim": 13.513513513513509,
+     "synth_ms": 676,
+     "rtf": 0.3
+    }
+   ]
+  },
+  "bm_george": {
+   "intelligibility": {
+    "english": 88.1,
+    "hinglish": 75.8,
+    "hindi": 97.5
+   },
+   "synth_ms_median": 847,
+   "rtf_median": 0.28500000000000003,
+   "rows": [
+    {
+     "lang": "english",
+     "text": "Done, Chandan. Your timer is set for five minutes.",
+     "hyp": "Done Shandon, your timer is set for 5 minutes.",
+     "sim": 90.10989010989012,
+     "synth_ms": 1208,
+     "rtf": 0.36
+    },
+    {
+     "lang": "english",
+     "text": "It's sixteen degrees in Dehradun with a light breeze.",
+     "hyp": "It's 16 degrees in Deiradoon with a light breeze.",
+     "sim": 86.0,
+     "synth_ms": 1090,
+     "rtf": 0.3
+    },
+    {
+     "lang": "hinglish",
+     "text": "Theek hai Chandan, Safari khol diya.",
+     "hyp": "Theke High Shandon Safari Koldea",
+     "sim": 78.78787878787878,
+     "synth_ms": 834,
+     "rtf": 0.3
+    },
+    {
+     "lang": "hinglish",
+     "text": "Kal subah nau baje aapki OOAD class hai.",
+     "hyp": "Kalsaba now beige apki u ad class high.",
+     "sim": 72.72727272727273,
+     "synth_ms": 860,
+     "rtf": 0.26
+    },
+    {
+     "lang": "hindi",
+     "text": "ठीक है चंदन, टाइमर लगा दिया है।",
+     "hyp": "ठीक है चंदन, टाइमर लगा दिया है.",
+     "sim": 98.30508474576271,
+     "synth_ms": 764,
+     "rtf": 0.27
+    },
+    {
+     "lang": "hindi",
+     "text": "आज देहरादून में मौसम साफ़ रहेगा।",
+     "hyp": "आज देहरादून में मौसम साफ रहेगा.",
+     "sim": 96.7741935483871,
+     "synth_ms": 782,
+     "rtf": 0.27
+    }
+   ]
+  }
+ }
+}

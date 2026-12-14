@@ -23,14 +23,25 @@ LA = Path.home() / "Library/LaunchAgents"
 UID = os.getuid()
 PATH_ENV = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:" + str(Path.home() / ".local/bin")
 
+# launchd jobs run a deployed copy in App Support: background processes reading ~/Desktop
+# hang on a macOS privacy (TCC) prompt, so nothing the agents need may live in the repo folder.
+RUNTIME = config.APP_DIR / "runtime"
+RT_CORE = RUNTIME / "core"
+RT_PY = RT_CORE / ".venv/bin/python"
+APP_BIN = RUNTIME / "Sunday.app/Contents/MacOS/sunday"
+
 AGENTS = {
-    "core": {"args": [str(PY), "-m", "sunday.server"], "cwd": CORE, "keepalive": True},
-    "telegram": {"args": [str(PY), str(REPO / "telegram/bot.py")], "cwd": REPO, "keepalive": True},
+    "core": {"args": [str(RT_PY), "-m", "sunday.server"], "cwd": RT_CORE, "keepalive": True},
+    "telegram": {"args": [str(RT_PY), str(RUNTIME / "telegram/bot.py")], "cwd": RUNTIME, "keepalive": True},
     "ollama": {"args": ["/opt/homebrew/bin/ollama", "serve"], "cwd": Path.home(), "keepalive": True,
-               "env": {"OLLAMA_HOST": "127.0.0.1:11434", "OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_NUM_PARALLEL": "2",
-                       "OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_KV_CACHE_TYPE": "q8_0", "OLLAMA_MAX_LOADED_MODELS": "2"}},
-    "watchdog": {"args": [str(PY), "-m", "sunday.cli", "watchdog"], "cwd": CORE, "interval": 300},
-    "nightly": {"args": [str(PY), "-m", "sunday.cli", "nightly"], "cwd": CORE, "calendar": {"Hour": 3, "Minute": 30}},
+               "env": {"OLLAMA_HOST": "127.0.0.1:11434", "OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_NUM_PARALLEL": "1",
+                       "OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_MAX_LOADED_MODELS": "2"}},
+    # menu-bar app; quitting it from its menu (exit 0) keeps it quit, a crash relaunches it
+    "app": {"args": [str(APP_BIN)], "cwd": RUNTIME, "keepalive": {"SuccessfulExit": False}},
+    # keep the Mac awake (display may sleep) so Sunday stays reachable; no sudo needed
+    "awake": {"args": ["/usr/bin/caffeinate", "-i", "-s"], "cwd": Path.home(), "keepalive": True},
+    "watchdog": {"args": [str(RT_PY), "-m", "sunday.cli", "watchdog"], "cwd": RT_CORE, "interval": 300},
+    "nightly": {"args": [str(RT_PY), "-m", "sunday.cli", "nightly"], "cwd": RT_CORE, "calendar": {"Hour": 3, "Minute": 30}},
 }
 
 
@@ -52,7 +63,7 @@ def render(name: str) -> dict:
         "ProcessType": "Interactive" if name in ("core", "ollama") else "Background",
     }
     if a.get("keepalive"):
-        p.update(RunAtLoad=True, KeepAlive=True, ThrottleInterval=10)
+        p.update(RunAtLoad=True, KeepAlive=a["keepalive"], ThrottleInterval=10)
     if a.get("interval"):
         p.update(StartInterval=a["interval"], RunAtLoad=True)
     if a.get("calendar"):
@@ -64,17 +75,47 @@ def lc(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["/bin/launchctl", *args], capture_output=True, text=True)
 
 
+def deploy() -> bool:
+    """Copy core/, telegram/ and the built app from the repo into RUNTIME and sync its venv."""
+    if REPO.resolve() == RUNTIME.resolve():
+        print("already running from the runtime copy")
+        return True
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    ex = ["--exclude", ".venv", "--exclude", "__pycache__", "--exclude", ".pytest_cache"]
+    for src, dst in ((CORE, RUNTIME), (REPO / "telegram", RUNTIME)):
+        subprocess.run(["/usr/bin/rsync", "-a", "--delete", *ex, str(src), str(dst)], check=True)
+    if (REPO / ".env").exists():
+        subprocess.run(["/bin/cp", "-p", str(REPO / ".env"), str(RUNTIME / ".env")])
+    app = REPO / "app/src-tauri/target/release/bundle/macos/Sunday.app"
+    if app.exists():
+        subprocess.run(["/usr/bin/rsync", "-a", "--delete", str(app), str(RUNTIME)], check=True)
+    r = subprocess.run(["/opt/homebrew/bin/uv", "sync", "--frozen", "--extra", "voice", "--extra", "mac"],
+                       cwd=RT_CORE, capture_output=True, text=True)
+    print(f"{'✓' if r.returncode == 0 else '✗'} deployed to {RUNTIME}", r.stderr[-300:] if r.returncode else "")
+    return r.returncode == 0
+
+
 def install() -> None:
     config.ensure_dirs()
+    if not deploy():
+        return
     LA.mkdir(parents=True, exist_ok=True)
     # we run our own ollama agent (tuned env); stop Homebrew's copy so they don't fight over :11434
     subprocess.run(["/opt/homebrew/bin/brew", "services", "stop", "ollama"], capture_output=True)
     for name in AGENTS:
         path = plist_path(name)
         lc("bootout", f"gui/{UID}/{label(name)}")
+        for _ in range(50):  # bootout is async; bootstrapping too early fails with EIO
+            if lc("print", f"gui/{UID}/{label(name)}").returncode != 0:
+                break
+            time.sleep(0.2)
         with open(path, "wb") as f:
             plistlib.dump(render(name), f)
-        r = lc("bootstrap", f"gui/{UID}", str(path))
+        for _ in range(3):
+            r = lc("bootstrap", f"gui/{UID}", str(path))
+            if r.returncode == 0:
+                break
+            time.sleep(1)
         print(f"{'✓' if r.returncode == 0 else '✗'} {label(name)} {r.stderr.strip()}")
 
 
@@ -87,7 +128,7 @@ def start() -> None:
 
 
 def stop() -> None:
-    for name in ("telegram", "core", "watchdog", "nightly"):
+    for name in ("app", "telegram", "core", "watchdog", "nightly", "awake"):
         lc("bootout", f"gui/{UID}/{label(name)}")
     print("stopped (ollama left running; `sunday stop --all` to stop it too)")
     if "--all" in sys.argv:
@@ -294,8 +335,10 @@ def update() -> int:
         print("tests failed → rolling back to", prev[:8])
         git("reset", "--hard", prev)  # local checkout only; never force-pushes
         subprocess.run(["uv", "sync", "--extra", "voice", "--extra", "mac"], cwd=CORE)
+        deploy()
         restart()
         return 1
+    deploy()
     restart()
     time.sleep(4)
     try:
@@ -304,6 +347,7 @@ def update() -> int:
     except Exception:
         print("core unhealthy after update → rolling back")
         git("reset", "--hard", prev)
+        deploy()
         restart()
         return 1
     print("updated", prev[:8], "→", git("rev-parse", "--short", "HEAD").stdout.strip())
@@ -316,7 +360,7 @@ def doctor() -> int:
 
 
 def main() -> None:
-    cmds = {"install": install, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
+    cmds = {"install": install, "deploy": lambda: 0 if deploy() else 1, "start": start, "stop": stop, "restart": restart, "status": status, "logs": logs,
             "doctor": doctor, "rotate-logs": rotate_logs, "watchdog": watchdog, "backup": backup,
             "selftest": selftest, "nightly": nightly, "export": export, "uninstall": uninstall, "update": update,
             "test": lambda: subprocess.call([str(PY), "-m", "pytest", "-q"], cwd=CORE),

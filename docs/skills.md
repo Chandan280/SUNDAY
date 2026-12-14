@@ -1,0 +1,111 @@
+# Skills
+
+Auto-generated from `core/skills/` — 49 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
+
+## apps
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `app_open` | L0 | works | Open (launch) a Mac application by name. | VS Code kholo |
+| `app_quit` | L1 | works | Quit a running Mac application. macOS still asks to save unsaved work. | Safari band karo |
+| `apps_running` | L0 | works | List the apps that are open right now. | what's open |
+
+## dev
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `run_terminal` | L2 | works | Run a terminal command. ALWAYS asks first and shows the full command. | run command: ls ~/Desktop |
+
+## files
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `file_find` | L0 | works | Find files in the home folder by name, type (pdf/image/video/doc/ppt/zip) or recency. | VulnX ka report kahan hai |
+| `file_open` | L0 | works | Open a file or folder (path inside home) with its default app. | isko kholo |
+| `file_restore` | L1 | works | Restore/move a file back (Undo helper). |  |
+| `file_reveal` | L0 | works | Reveal a file in Finder. | finder mein dikhao |
+| `file_trash` | L2 | works | Move a file or folder to the Trash (asks first; Undo restores it). | isko delete karo |
+| `file_trash_undo` | L1 | works | Move a file Sunday just created to Trash (Undo helper). |  |
+| `folder_open` | L0 | works | Open a standard folder (Downloads, Desktop, Documents...) in Finder. | downloads kholo |
+
+## media
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `music_control` | L0 | works | Control playback: play, pause, next, previous, now_playing, skip_ad, shuffle, like. | gaana roko |
+| `music_mood` | L0 | works | Play music for a mood: lofi, chill, sad, romantic, gym, party, bhakti, focus, sleep, arijit, punjabi. | kuch chill gaane chalao |
+| `music_play` | L0 | works | Play a song, artist, album or playlist (Music library; else YouTube). | play Kesariya |
+| `youtube_play` | L0 | works (Top result via yt-dlp; falls back to the YouTube search page.) | Play a song/video on YouTube (top result) in the browser. | YouTube kholo aur Kesariya chalao |
+
+## screen
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `read_screen` | L0 | works | Read the text on screen (local macOS Vision OCR) and explain/answer about it. | screen pe kya hai |
+| `screenshot` | L1 | works | Take a screenshot (full, window or area) and save to Desktop. | screenshot lo |
+
+## self
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `capabilities` | L0 | works | List what Sunday can do, with examples. | kya kya kar sakte ho |
+| `forget` | L1 | works | Forget a saved memory (also removed from history and future training). | bhool jao ki main coffee peeta hoon |
+| `pause` | L0 | works | Pause Sunday's mic and proactive pings for a while. | 1 ghante ke liye pause |
+| `refuse` | NEVER | works | Never-list: payments/UPI/banking/purchases, passwords/OTPs, public social posts, disabling security. | pay 500 to Rahul on UPI |
+| `remember` | L0 | works | Save a fact or preference about Chandan to long-term memory. | yaad rakhna ki meri exam 20 dec ko hai |
+| `resume` | L0 | works | Resume after a pause. | resume |
+| `smalltalk` | L0 | works | Greetings and thanks (instant, no LLM). | hi |
+| `sunday_status` | L0 | works | Health check: runs `sunday doctor` and reads the result. | sunday status |
+| `undo` | L0 | works | Undo the last change Sunday made. | undo |
+
+## system
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `battery` | L0 | works | Battery percentage, charging state and time remaining. | battery kitni hai |
+| `brightness` | L0 | works (Uses brightness keys via System Events; needs Accessibility permission.) | Change screen brightness up or down (steps 1-16). | brightness badhao |
+| `dark_mode` | L0 | works | Switch macOS between dark and light mode. | dark mode on karo |
+| `dnd` | L1 | partial (Needs two Apple Shortcuts named 'Sunday Focus On' / 'Sunday Focus Off' (macOS has no Focus CLI).) | Turn Do Not Disturb (Focus) on or off. | DND on karo |
+| `lock_screen` | L0 | works (Sends ⌃⌘Q; needs Accessibility.) | Lock the Mac screen. | lock karo |
+| `meeting_mode` | L0 | works | Meeting mode: pause mic and wake word, replies text-only. | meeting mode on |
+| `mute` | L0 | works | Mute or unmute the Mac's sound. | mute |
+| `volume_change` | L0 | works | Turn the volume up or down a step. | volume badhao |
+| `volume_set` | L0 | works | Set the Mac output volume to a percentage 0-100. | volume 40 |
+
+## time
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `calendar_create` | L1 | works | Add a calendar event. start as YYYY-MM-DDTHH:MM (local). | kal 3 baje meeting with Rahul calendar mein daalo |
+| `calendar_delete` | L2 | works | Delete a calendar event by uid (used for Undo). |  |
+| `calendar_events` | L0 | works (Reads Calendar.app via AppleScript (recurring events may show only their first occurrence).) | What's on the calendar: day_offset 0=today, 1=tomorrow; days=1..14. | aaj ka schedule |
+| `date_today` | L0 | works | Today's date and day. | aaj kya date hai |
+| `reminder_create` | L1 | works | Create an Apple Reminder (syncs to iPhone). Optional 'in_minutes' or 'at' (YYYY-MM-DDTHH:MM). Sunday also pings him when due. | remind me in 10 min to call mom |
+| `reminders_list` | L0 | works | List open Apple Reminders. | my reminders |
+| `time_now` | L0 | works | Current local time. | kitne baje hain |
+| `timer_cancel` | L0 | works | Cancel a running timer or Sunday reminder. | timer cancel karo |
+| `timer_list` | L0 | works | How much time is left on running timers. | timer mein kitna time bacha hai |
+| `timer_set` | L1 | works | Start a countdown timer; Sunday notifies when it ends. | 5 min ka timer lagao |
+
+## web
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `site_check` | L0 | works | Check whether a website is up. | is bunkr up |
+| `site_open` | L0 | works | Open a website in the browser (Safari default, Chrome if asked). | github kholo |
+| `weather` | L0 | works | Weather now / today / tomorrow, and whether to take an umbrella (Open-Meteo, free). | mausam kaisa hai |
+| `web_answer` | L0 | works | Search the web (DuckDuckGo) for live facts, news, scores, prices, definitions; answer with sources. | search for India vs Australia score |
+
+## Planned (not built yet — not faked)
+
+| Area | Skill | Why / when |
+|---|---|---|
+| communication | send email / iMessage | v2.2 milestone; will always be L2 (approval). |
+| communication | WhatsApp click-to-chat | v2.2; opens wa.me link only, never auto-sends. |
+| study | flashcards, pomodoro, timetable | v2.2 milestone. |
+| coding | git status/commit/push helpers | v2.2; push is L2. |
+| security-lab | read-only lab helpers | v2.2; never scans targets he doesn't own. |
+| personal | expenses, habits, journal | v2.2; tables exist, skills not wired yet. Never connects to a bank. |
+| proactive | morning briefing, routines by voice | v2.2 (routine engine exists, briefing skill pending). |
+| calls | missed-call log + auto-answer | v2.3, behind a feature flag (off). |
+| system | Wi-Fi password (show on Mac only) | v2.1; currently refused by the safety rule. |

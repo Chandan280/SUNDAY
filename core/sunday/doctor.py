@@ -15,7 +15,13 @@ def _ok(name: str, ok: bool, detail: str = "", fix: str = "") -> dict:
 
 
 def _cmd(*a: str, timeout: float = 5) -> subprocess.CompletedProcess:
-    return subprocess.run(list(a), capture_output=True, text=True, timeout=timeout)
+    try:
+        return subprocess.run(list(a), capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # usually a macOS permission prompt waiting for a click
+        return subprocess.CompletedProcess(list(a), 124, "", "timed out — a permission prompt may be waiting on screen")
+    except OSError as e:
+        return subprocess.CompletedProcess(list(a), 127, "", str(e))
 
 
 def quick() -> list[dict]:

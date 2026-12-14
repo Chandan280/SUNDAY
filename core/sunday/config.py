@@ -32,7 +32,7 @@ DEFAULTS: dict[str, Any] = {
     "user_name": "Chandan",
     "model": "qwen3:8b",
     "brain_mode": "auto",          # auto | local | claude
-    "voice": "hm_omega",            # Kokoro voice id
+    "voice": "bm_george",            # Kokoro voice id
     "voice_speed": 1.05,
     "speak_replies": True,
     "wake_word": True,
@@ -45,7 +45,7 @@ DEFAULTS: dict[str, Any] = {
     "missed_calls": False,          # feature flag, OFF by default
     "missed_calls_answer": False,   # experimental auto-answer, OFF
     "claude_timeout_s": 90,
-    "stt_model": "mlx-community/whisper-large-v3-turbo",
+    "stt_model": "mayank-dubey-ai/whisper-large-v3-turbo-hinglish-mlx",
     "downloads_watch": True,
     # A3: MCP servers must be explicitly allow-listed here. Example:
     # {"name": "fs", "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/tmp/x"],

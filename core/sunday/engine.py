@@ -76,7 +76,7 @@ async def run_skill(s: Skill, args: dict[str, Any], ctx: Ctx, speaker_ok: bool =
     if level == "L2":
         ap = approvals.request(s.name, args, reason, ctx)
         return "L2", None, ap, 0
-    aid, res = approvals.execute(s.name, args, ctx, level)
+    aid, res = await asyncio.to_thread(approvals.execute, s.name, args, ctx, level)
     if res.ok:
         learning.note_success(ctx.raw, s.name, args, via)
         ctx.remember("last_action", {"skill": s.name, "args": args, "ts": time.time(), "text": ctx.raw})

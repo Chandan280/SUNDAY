@@ -38,3 +38,4 @@ models/
 legacy/**/node_modules/
 legacy/Backend/logs/
 legacy/Backend/.runtime/
+.claude/

@@ -118,8 +118,8 @@ export function QuickBar() {
         <Orb state={state} level={level} size={44} />
         {voiceMode && state !== "idle" ? (
           <div className="transcript">{transcript || <span className="faint">Listening…</span>}{state === "listening" && <span className="caret" />}</div>
-        ) : transcript && state !== "idle" ? (
-          <div className="transcript">{transcript}</div>
+        ) : transcript && (state !== "idle" || reply) ? (
+          <div className="transcript" onClick={() => { reset(); setTranscript(""); setTimeout(() => inputRef.current?.focus(), 30); }}>{transcript}</div>
         ) : (
           <input ref={inputRef} className="qb-input" autoFocus value={input} placeholder="Ask Sunday…"
                  onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(input)} />
