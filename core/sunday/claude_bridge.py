@@ -42,6 +42,7 @@ async def _run(prompt: str, timeout: float) -> dict:
     cli = cli_path()
     if not cli:
         return {"ok": False, "error": "claude CLI not installed"}
+    config.TMP_DIR.mkdir(parents=True, exist_ok=True)
     proc = await asyncio.create_subprocess_exec(
         cli, "-p", prompt, "--output-format", "json",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=_env(),
