@@ -17,7 +17,7 @@ from logging.handlers import TimedRotatingFileHandler
 from typing import Any, Literal
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import WebSocket, WebSocketDisconnect, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -80,6 +80,16 @@ async def lifespan(app: FastAPI):
     db.conn()
     model = control.brain_model()
     control.track(asyncio.create_task(engine.prime()))
+
+    def _warm_voice() -> None:
+        # first MLX TTS / Whisper use costs 15-30 s (model + spaCy load); pay it at startup, not on his first question
+        try:
+            from . import ears, voice
+            voice.synth("ready")
+            ears.warm()
+        except Exception as e:
+            log.warning("voice warm-up failed: %s", type(e).__name__)
+    control.track(asyncio.create_task(asyncio.to_thread(_warm_voice)))
     control.track(asyncio.create_task(claude_bridge.status()))
     sched = asyncio.create_task(scheduler.loop())
     try:
@@ -474,6 +484,38 @@ async def doctor_report() -> list[dict]:
 async def voices() -> list[dict]:
     from . import voice
     return [{"id": k, "label": v[0], "lang": v[1]} for k, v in voice.VOICES.items()]
+
+
+@app.websocket("/v1/audio")
+async def audio_ws(ws: WebSocket) -> None:
+    """Mic stream from Sunday.app: binary frames of 16 kHz mono int16 PCM. Token in the header;
+    browsers can't set that header, and any web Origin is refused."""
+    from . import audio_hub
+    h = ws.headers.get("authorization", "")
+    tok = h[7:] if h.lower().startswith("bearer ") else ws.headers.get("x-sunday-token", "")
+    origin = ws.headers.get("origin")
+    host = (ws.headers.get("host") or "").split(":")[0]
+    if (not tok or not hmac.compare_digest(tok, TOKEN) or (origin and origin not in ALLOWED_ORIGINS)
+            or host not in ("127.0.0.1", "localhost")):
+        await ws.close(code=1008)
+        return
+    src = "test" if ws.headers.get("x-sunday-source") == "test" else "app"
+    await ws.accept()
+    try:
+        while True:
+            b = await ws.receive_bytes()
+            if b and len(b) <= 64000:
+                audio_hub.push_pcm16(b, src)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+
+
+@app.get("/v1/mic/test", dependencies=[Depends(auth)])
+async def mic_test() -> dict:
+    from . import doctor
+    return await asyncio.to_thread(doctor.mic_check)
 
 
 @app.get("/v1/voiceid", dependencies=[Depends(auth)])

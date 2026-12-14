@@ -202,3 +202,20 @@ v2.1 tagged and merged (2026-12-14 ~11:20).
 - Missed calls (feature flag, off by default) and the weekly fine-tune (flag, off). Both need care: there is no call API on macOS, so only a FaceTime/Continuity log is possible.
 - Portfolio README, docs/comparison.md, docs/learning.md.
 - Expenses / habits / journal skills (tables exist).
+
+## v2.2.1 — voice + speed + wake word + UI (2026-12-14)
+### Done
+- Speed: static byte-identical prompt prefix (1020 tokens); dynamic context at the end; compact tool schemas; per-turn prefill logging; Ollama health cached 60 s; 4b-instruct fallback on heat/memory pressure/low battery.
+- Mic: captured in Sunday.app (cpal → 16 kHz int16 → ws://127.0.0.1:8765/v1/audio with token); NSMicrophoneUsageDescription + audio-input entitlement; `sunday doctor` records 1 s.
+- STT: hi/en detection, temperature fallback, WebRTC + Silero VAD gates, hallucination filter, spoken "Sunai nahi diya" with a reason.
+- Wake: openWakeWord hey_jarvis at launch (custom hey_sunday.onnx used if present); state in panel and doctor.
+- TTS: Kokoro MLX, warmed at start-up, first chunk at first clause/~6 words; barge-in needs speech clearly louder than the echo.
+- Quick bar: transcript clamped to 2 lines, reply scrolls inside, footer pinned.
+- `sunday diag voice [--wake]`, tests/test_stt.py, scripts/session20.py, scripts/wake_eval.py.
+### Test results
+- pytest 120/120; phrases 503 routing 100% / safety 100%; diag voice 18/20, median first audio 2084 ms; session20 median 612 ms; wake synthetic 20/20, 0 FP/35 min.
+### Not met / open
+- LLM voice answers 2.7–4 s (target 1.8 s): STT encoder ~1.0 s is the floor on M4.
+- Live mic tests need the user's Allow (MORNING step 14); "Hey Sunday" model needs Colab training (docs/train_wake.md).
+### Next
+- v2.3 (see above).

@@ -47,6 +47,10 @@ Ready but waiting on you: Telegram (step 1), voice on the Mac (step 2).
 12. **Contacts / Messages / Mail.** The first message or email you send asks for Contacts and Automation access; click Allow.
 13. **Unmute.** I muted the Mac's sound at ~11:50: a live test of "padhai shuru karo" started the study-mode routine, which opened a lofi video on YouTube. Close that Safari tab, then press the volume key (or say "unmute").
 
+14. **Microphone for Sunday.app (v2.2.1).** The mic now lives in Sunday.app, not Python. Click **Allow** on "Sunday would like to access the microphone". If no pop-up appears: System Settings → Privacy & Security → Microphone → turn **Sunday** on, then run `sunday doctor` (it records 1 s and should show ✓ microphone). Each rebuild of the app may ask again.
+15. **Wake word is "Hey Jarvis" for now.** A "Hey Sunday" model must be trained; see `docs/train_wake.md` (free Colab, ~1 h). Drop the `.onnx` into `~/Library/Application Support/Sunday/models/wake/hey_sunday.onnx` and restart.
+16. **Try it:** say "Hey Jarvis", then "battery kitni hai". If it didn't hear you, it says "Sunai nahi diya, phir se boliye" and shows why.
+
 ## 3. Benchmarks and choices
 - **Brain: qwen3:8b.**
   - Tool calls 8/8 and QA 9/9 across English/Hinglish/Hindi.
@@ -62,10 +66,8 @@ Ready but waiting on you: Telegram (step 1), voice on the Mac (step 2).
 - Tests: pytest 108/108, phrase suite 503/503 (fresh held-out sets: 77–84% for v2.1, 30% for v2.2 skills before fixes), e2e 12/12, doctor 9/13 (the rest are your steps above).
 
 ## 4. Known issues / next
-- **Mic, wake word and barge-in weren't tested live.** They need the microphone permission (step 2). The wake word uses whisper-tiny on speech bursts. For a real "Hey Sunday" model, train one with openWakeWord:
-  - Use their Colab "automatic model training" notebook with the phrase `hey sunday`.
-  - Download the `.onnx` into `~/Library/Application Support/Sunday/models/wake/`.
-  - Wiring it in is planned.
+- **v2.2.1 numbers** (details in docs/benchmarks.md): spoken first audio median 2.08 s (was 3.5 s); simple commands 1.4–1.8 s ✅; LLM answers 2.7–4 s ✗ (STT ~1.1 s is the floor). Typed first word median 0.61 s ✅.
+- **Not yet tested with your real voice:** 20× wake word, false triggers with real music, barge-in. Synthetic: 20/20 hits, 0 false triggers in 35 min.
 - Dangerous commands always ask first: shutdown/restart, empty trash, Wi-Fi off, terminal commands, file deletion.
 - New phrasings for new skills often fall back to the brain at first (30% fast-path on a fresh set before tuning). Corrections and the learning loop improve this with use.
 - Code changes: edit in the repo, then run `sunday deploy && sunday restart`. Agents run a copy in App Support because background jobs can't read ~/Desktop without a permission prompt.

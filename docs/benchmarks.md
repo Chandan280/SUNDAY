@@ -80,3 +80,37 @@ The doubled vowels it writes (thodaa, chalaao) are folded back in `normalize()`.
 
 **Voice ID** (WeSpeaker ResNet34 ONNX, CPU): 48 ms per clip.
 Enrolled on 3 clips of one `say` voice; cosine on an unseen clip: same voice 0.88, two other voices 0.28 and 0.05. Threshold 0.5.
+
+## v2.2.1: voice + speed + wake word (2026-12-14)
+MacBook Air M4 16 GB, warm models, Ollama defaults (flash attention and q8_0 KV made no difference).
+
+**Prompt cache.** The system prompt and tools are now byte-identical for every turn and origin; date, language, memories and the voice rule go at the end of the turn.
+- Before: voice and text prompts differed, so ~1410 tokens were re-evaluated (8.7 s).
+- After: prefix 1020 tokens (tool schemas shrunk from 1343). Warm prefill ~140 ms; ~85–150 new tokens per turn at ~7 ms/token.
+- Typed 20-turn session (`scripts/session20.py`): median first token **612 ms**, max 2392 ms. The over-1 s turns are extra tool-call rounds, not cache misses.
+
+**Brain models** (10 voice-style cases): qwen3:8b 9/10 (~20 tok/s); qwen3:4b 4/10 (ignores think:false); qwen3:4b-instruct-2507 6/10 (~35 tok/s, weak tools/Hindi). 8b stays the default; 4b-instruct is used only on heat, memory pressure ≥4 or low battery.
+
+**STT** (Hinglish Whisper turbo, MLX fp16): one encoder pass, language detection limited to hi/en, temperatures 0/0.2/0.4, no conditioning on previous text. ~1.1 s per clip; the encoder alone is ~1.0 s.
+Tried and rejected: q4 turbo (same speed, worse Hinglish), bf16 and mx.compile (slower), truncated audio context (loops; similarity 95 → 12).
+Gates: WebRTC VAD trim (700 ms end, 10 s max, <0.4 s speech dropped), then Silero VAD (hum, fan and typing passed WebRTC and became invented Hinglish), then a hallucination filter (repeated n-grams >40%, too much text for the audio, phantom phrases).
+`tests/test_stt.py`: silence, white, pink, hum, fan+clicks and keyboard noise → 0 transcripts; English/Hinglish/Hindi speech → no loops. Every rejection speaks a reason.
+
+**TTS:** Kokoro on MLX 175–365 ms vs ONNX 544–1357 ms per first chunk, same intelligibility. It is warmed at start-up. The first chunk is spoken at the first clause, or after ~6 words.
+
+**Spoken pipeline** (`sunday diag voice`, 20 `say` clips streamed in real time through the websocket):
+
+| stage (median) | ms |
+|---|---|
+| end of speech detected | 600 |
+| STT | 1133 |
+| LLM first token | 340 |
+| TTS first chunk | 403 |
+| **first audio** | **2084** (was 3481) |
+
+- 18/20 correct = 90%. The two misses ("mausam kaisa aayaa hai", "kitna padta") were then patched in `normalize`, so the same clips can't be re-scored fairly.
+- Fast-path commands (time, battery, date, weather): 1.4–1.8 s ✅ ≤1.8 s.
+- LLM answers: 2.7–4 s ✗. The floor is STT (~1.1 s) + end-of-speech (0.6 s).
+- The final re-run after the early-TTS change was interrupted, so it isn't counted.
+
+**Wake word** (openWakeWord 0.6, bundled `hey_jarvis`, threshold 0.5, `scripts/wake_eval.py`, synthetic): 20/20 hits across `say` voices; 0 false triggers in 35 min of procedural music + speech. Not yet measured: real voice at the mic, and real music.

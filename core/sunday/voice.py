@@ -54,12 +54,36 @@ def lang_for(text: str, voice: str) -> str:
     return "en-us" if vlang == "hi" else vlang
 
 
+_mlx = None
+_mlx_failed = False
+_MLX_LANG = {"en-us": "a", "en-gb": "b", "hi": "h"}
+
+
+def _mlx_engine():
+    """Kokoro on MLX (GPU): 3-4x faster than the ONNX CPU build (see docs/benchmarks.md)."""
+    global _mlx
+    if _mlx is None:
+        from mlx_audio.tts.utils import load_model
+        _mlx = load_model("prince-canuma/Kokoro-82M")
+    return _mlx
+
+
 def synth(text: str, voice: str | None = None, speed: float | None = None) -> np.ndarray:
+    global _mlx_failed
     s = config.load_settings()
     voice = voice or s["voice"]
     speed = speed or float(s.get("voice_speed", 1.0))
+    lang = lang_for(text, voice)
     with _klock:
-        samples, _sr = engine().create(text, voice=voice, speed=speed, lang=lang_for(text, voice))
+        if s.get("tts_engine", "mlx") == "mlx" and not _mlx_failed:
+            try:
+                parts = [np.asarray(r.audio, dtype=np.float32) for r in
+                         _mlx_engine().generate(text=text, voice=voice, speed=speed, lang_code=_MLX_LANG.get(lang, "a"))]
+                if parts:
+                    return np.concatenate(parts)
+            except Exception:
+                _mlx_failed = True  # fall back to ONNX for the rest of this run
+        samples, _sr = engine().create(text, voice=voice, speed=speed, lang=lang)
     return samples
 
 
@@ -72,6 +96,7 @@ def clean_for_speech(t: str) -> str:
 
 
 _SENT_END = re.compile(r"(.+?[.!?।]+)(\s+|$)", re.S)
+_CLAUSE_END = re.compile(r"(.{18,}?[,;:—–])(\s+)", re.S)  # first chunk only: start speaking at the first clause
 
 
 class Speaker:
@@ -79,6 +104,7 @@ class Speaker:
 
     def __init__(self) -> None:
         self.buf = ""
+        self._sent_any = False
         self.q: queue.Queue = queue.Queue()
         self.stop = threading.Event()
         self.playing = threading.Event()
@@ -91,6 +117,18 @@ class Speaker:
 
     def feed(self, tok: str) -> None:
         self.buf += tok
+        if not self._sent_any:
+            m = _CLAUSE_END.match(self.buf)
+            if m and not _SENT_END.match(self.buf[:m.end()]):
+                self.buf = self.buf[m.end():]
+                self._sent_any = True
+                self._synth_q.put(m.group(1))
+            elif not _SENT_END.match(self.buf) and len(self.buf.split()) >= 7 and len(self.buf) >= 32 and self.buf[-1] == " ":
+                # no punctuation yet after ~6 words: speak them now (the LLM makes ~20 words/s, TTS keeps up)
+                head = self.buf.rstrip()
+                self.buf = ""
+                self._sent_any = True
+                self._synth_q.put(head)
         while True:
             m = _SENT_END.match(self.buf)
             if not m:
@@ -99,12 +137,14 @@ class Speaker:
             if len(sent) < 12 and m.end() >= len(self.buf):
                 break  # tiny ("Ok.") and nothing after it yet: wait to merge with the next sentence
             self.buf = self.buf[m.end():]
+            self._sent_any = True
             self._synth_q.put(sent)
 
     def flush(self) -> None:
         if self.buf.strip():
             self._synth_q.put(self.buf)
         self.buf = ""
+        self._sent_any = False
         self._synth_q.put(None)
 
     def cancel(self) -> None:
