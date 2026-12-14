@@ -92,3 +92,7 @@ class _Fix:  # merge numbered alternates (spd2 → spd …) so _parse sees one n
 
     def group(self, i):
         return self._m.group(i)
+
+
+RESTORE = skill("setting_restore", "self", "Restore a setting (Undo helper).", _restore, params={"key": S, "value": S},
+                required=["key", "value"], level="L1", llm=False)

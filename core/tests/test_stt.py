@@ -26,6 +26,14 @@ def test_every_reason_has_a_spoken_message():
         assert en and hi
 
 
+def _music(sec):
+    import importlib.util, pathlib
+    sp = importlib.util.spec_from_file_location("wake_eval", pathlib.Path(__file__).parents[1] / "scripts" / "wake_eval.py")
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m.music(sec).astype(np.float32) * 0.5
+
+
 def _noises():
     t = np.arange(SR * 3) / SR
     pink = np.cumsum(rng.standard_normal(SR * 3)); pink = pink / np.abs(pink).max() * 0.05
@@ -36,6 +44,7 @@ def _noises():
         "pink": pink,
         "hum": 0.05 * np.sin(2 * np.pi * 50 * t) + 0.02 * np.sin(2 * np.pi * 100 * t),
         "fan+clicks": 0.01 * rng.standard_normal(SR * 3) + clicks,
+        "music": _music(3),
         "keyboard": np.concatenate([np.zeros(800) if i % 3 else 0.3 * rng.standard_normal(800) for i in range(60)]),
     }
 

@@ -13,9 +13,16 @@ from sunday import db  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def fresh_db(tmp_path):
+    from sunday import config
+    sp = config.SETTINGS_PATH
+    saved = sp.read_bytes() if sp.exists() else None
     db.set_path(tmp_path / "t.db")
     yield
     db.set_path(None)
+    if saved is None:
+        sp.unlink(missing_ok=True)
+    else:
+        sp.write_bytes(saved)
 
 
 @pytest.fixture
