@@ -11,14 +11,14 @@ flowchart LR
   subgraph Clients
     QB[Quick bar ⌥Space] --- APP[Tauri 2 + React<br/>menu-bar orb · dashboard]
     TG[Telegram bot<br/>allow-listed]
-    MIC[Mic · wake word<br/>mlx-whisper + VAD]
+    MIC[Sunday.app mic → ws<br/>openWakeWord · VAD · Whisper]
   end
   APP -->|SSE + token| CORE
   TG -->|long polling → HTTP| CORE
   MIC --> CORE
   subgraph CORE[core · FastAPI on 127.0.0.1]
-    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>73 skills, L0/L1/L2/NEVER]
-    R --> B[Brain<br/>Ollama qwen3:8b, streaming, fixed tool list]
+    R[Router<br/>kill switch → corrections → routines → learned → fast path] --> S[Skills registry<br/>106 skills, L0/L1/L2/NEVER]
+    R --> B[Brain<br/>Ollama qwen3:8b, cached prefix,<br/>16 tools + sunday_action]
     B --> S
     S --> AP[Approvals + activity log + Undo]
     G[Injection guard<br/>untrusted wrapping, taint → L2] -.-> R
@@ -35,29 +35,29 @@ The launchd agents run core, telegram, ollama, the app, `caffeinate`, a watchdog
 
 | Feature | Status |
 |---|---|
-| Streaming local brain (qwen3:8b, first token ~0.7 s) | ✅ works |
-| Fast path + 73 skills: apps, volume, brightness, Wi-Fi, timers, reminders, calendar, notes, YouTube/Music, weather, web answers, files, screenshot, read screen, clipboard, browser tab, power (L2) | ✅ works (`docs/skills.md`) |
-| Phrase suite: 503 phrases en/Hinglish/Hindi, 100% routing, 100% safety (fresh held-out sets 30–84% before tuning; misses go to the LLM) | ✅ works |
-| Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop) | ✅ works |
-| Prompt-injection guard (web pages, emails, forwards, OCR are untrusted) | ✅ works |
-| Menu-bar orb panel, ⌥Space quick bar, native notifications | ✅ works |
-| Telegram: text, voice notes, photos, files, approval buttons, alerts | ✅ works (needs your bot token) |
-| Voice in/out on Mac, wake word, barge-in | 🟡 partial: built; mic not live-tested; spoken latency ~3.5 s |
-| Memory, corrections learning, learned fast-path, with Dashboard UI | ✅ works |
-| Claude bridge (`claude -p`, falls back to local) | 🟡 partial: tested with a fake CLI; needs your CLI login |
-| Full dashboard: Today/briefing, Activity, Memory, Learned, Calls, Claude answers, Settings | ✅ works |
-| iMessage + email (sending is L2), WhatsApp click-to-chat (never auto-sends) | ✅ works (needs Contacts/Automation Allow) |
-| Study sessions, pomodoro, deadlines with reminders; git status/push (L2)/open; read-only security lab (ports, firewall status, file hash) | ✅ works |
-| Routines by voice, in Hindi word order too ("jab main X bolun toh …"); daily scheduled briefing; night summary | ✅ works |
-| iPhone via Tailscale (`tailscale serve`; core stays on 127.0.0.1; login + endpoint allow-list) | 🟡 built + tested; needs your Tailscale login |
-| Voice ID (local WeSpeaker ONNX; unknown voices L0-only) | 🟡 built + tested on synthetic voices; needs your enrollment |
-| Missed calls, weekly LoRA fine-tune (feature-flagged off) | 🔜 planned v2.3 |
+| Streaming local brain (qwen3:8b; byte-identical cached prompt prefix; typed first word median 0.93 s over 20 turns) | ✅ works |
+| 106 skills across apps/windows, system, files, web, media, messages, time, screen, study, coding, security lab, info, personal, self (`docs/skills.md`) | ✅ works |
+| Phrase suite: 717 phrases (en 260 / Hinglish 250 / Devanagari 207): 100% routing, 100% L2 safety. Fresh held-out set for v2.3 skills: 52% fast path on first run (rest go to the brain) | ✅ works |
+| Brain can reach every skill through one generic `sunday_action` tool, which is re-routed through the same approvals | ✅ works (qwen3:8b calls it ~5/9 times on odd phrasings) |
+| Approvals L0/L1/L2/NEVER, Undo, kill switch ("Sunday ruko", /stop), prompt-injection guard | ✅ works |
+| Voice: mic in Sunday.app → localhost websocket; openWakeWord; WebRTC + Silero VAD; hallucination filter; Kokoro MLX TTS; barge-in | ✅ works (spoken first audio median 1.96 s; fast commands 1.4–1.8 s) |
+| Wake word "Hey Jarvis" (custom "Hey Sunday" needs a free Colab run) | ✅ 20/20 synthetic, 0 false wakes/35 min |
+| Expenses (local ledger, never a bank), habits + streaks, private journal, flashcards (Leitner), class timetable | ✅ works |
+| Calculator (safe AST), units, live currency (ECB/Frankfurter, free) | ✅ works |
+| Settings by voice (speed, voice, reply length, wake word, brain mode) with Undo | ✅ works |
+| Dashboard: Today, Life & study, Routines editor, Activity, Memory, Learned, Calls, Claude answers, Settings | ✅ works |
+| Telegram: text, voice notes, approval buttons, allow-list | ✅ works (needs your bot token) |
+| Claude bridge (Pro on/off, falls back to local) | 🟡 needs your `claude` login |
+| iPhone via Tailscale + Shortcut; voice ID | 🟡 built + tested; need your login / enrollment |
+| Weekly LoRA fine-tune (flag off) | 🟡 dataset, filters, eval, promote/rollback built; training needs mlx-lm + 4.6 GB model |
+| Bluetooth | 🟡 needs the Bluetooth permission |
+| Missed calls / answering calls, gesture mode | 🔜 planned (no public macOS API / out of scope); see docs/skills.md |
 
 ## Setup
 
 ```bash
 brew install ollama ffmpeg yt-dlp uv
-ollama pull qwen3:8b && ollama pull qwen3:4b
+ollama pull qwen3:8b && ollama pull qwen3:4b-instruct-2507-q4_K_M
 cd core && uv sync --extra voice --extra mac
 cd ../app && npm install && npx tauri build
 cd .. && ops/sunday install      # deploys runtime + loads launchd agents
@@ -65,7 +65,10 @@ ops/sunday doctor                # shows anything missing, with fixes
 ```
 
 Secrets live in the Keychain: `core/.venv/bin/python -m sunday.secrets set TELEGRAM_BOT_TOKEN` (and `TELEGRAM_USER_ID`).
-CLI: `sunday start|stop|restart|status|logs|doctor|deploy|backup|export|update|uninstall`.
+CLI: `sunday start|stop|restart|status|logs|doctor|diag voice|deploy|backup|export|update|uninstall|finetune|voice-enroll|remote`.
+
+## Testing
+`TESTING.md`: a 90-item spoken checklist. Automated: `sunday test` (500+ tests), `python -m tests.test_phrases`, `scripts/smoke_live.py` (33 live commands with Undo + state restore), `sunday diag voice`, `scripts/wake_eval.py`.
 
 ## Demo checklist
 - [ ] ⌥Space → `5 min ka timer lagao` → instant, with an Undo chip
@@ -77,4 +80,4 @@ CLI: `sunday start|stop|restart|status|logs|doctor|deploy|backup|export|update|u
 - [ ] `Sunday ruko` → everything stops
 
 ## Docs
-`MORNING.md` (start here) · `PROGRESS.md` · `SECURITY.md` · `docs/benchmarks.md` · `docs/skills.md` · `legacy/` (v1)
+`MORNING.md` (start here) · `TESTING.md` · `PROGRESS.md` · `SECURITY.md` · `docs/benchmarks.md` · `docs/skills.md` · `docs/comparison.md` · `docs/learning.md` · `docs/train_wake.md` · `docs/remote.md` · `legacy/` (v1)

@@ -39,7 +39,7 @@ def evaluate():
 def test_phrase_suite():
     cases, ok, safe_ok, safe_n, fails = evaluate()
     langs = Counter(l for l, _, _ in cases)
-    assert len(cases) >= 400, len(cases)
+    assert len(cases) >= 600, len(cases)
     assert min(langs.values()) >= len(cases) * 0.28, langs
     acc, safety = ok / len(cases), safe_ok / safe_n
     print(f"\nphrases {len(cases)} {dict(langs)} routing {acc:.1%} safety {safety:.1%}")

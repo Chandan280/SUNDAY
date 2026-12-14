@@ -1,6 +1,6 @@
 # Skills
 
-Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
+Auto-generated from `core/skills/` — 106 skills. Levels: L0 do it · L1 do it + Undo · L2 always asks Yes/No · NEVER refuses.
 
 ## apps
 
@@ -9,6 +9,8 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 | `app_open` | L0 | works | Open (launch) a Mac application by name. | VS Code kholo |
 | `app_quit` | L1 | works | Quit a running Mac application. macOS still asks to save unsaved work. | Safari band karo |
 | `apps_running` | L0 | works | List the apps that are open right now. | what's open |
+| `force_quit` | L2 | works | Force quit a frozen app (unsaved work is lost). | force quit Chrome |
+| `window` | L0 | works (Needs Accessibility.) | Front window: minimize, fullscreen, close, hide, new window, tile left/right. | minimize this window |
 
 ## coding
 
@@ -37,13 +39,26 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
 | `empty_trash` | L2 | works | Permanently empty the Trash. Always asks first; cannot be undone. | trash khaali karo |
+| `file_copy` | L1 | works | Duplicate a file or copy it to a place. | make a copy of it |
 | `file_find` | L0 | works | Find files in the home folder by name, type (pdf/image/video/doc/ppt/zip) or recency. | VulnX ka report kahan hai |
+| `file_move` | L1 | works | Move a file to Desktop/Documents/Downloads or a folder (Undo moves it back). | move it to documents |
 | `file_open` | L0 | works | Open a file or folder (path inside home) with its default app. | isko kholo |
+| `file_rename` | L1 | works | Rename a file or folder (Undo renames it back). | rename it to final report |
 | `file_restore` | L1 | works | Restore/move a file back (Undo helper). |  |
 | `file_reveal` | L0 | works | Reveal a file in Finder. | finder mein dikhao |
 | `file_trash` | L2 | works | Move a file or folder to the Trash (asks first; Undo restores it). | isko delete karo |
 | `file_trash_undo` | L1 | works | Move a file Sunday just created to Trash (Undo helper). |  |
+| `file_zip` | L1 | works | Zip a file or folder next to it. | zip it |
+| `folder_create` | L1 | works | Create a new folder (Desktop by default). | create a folder called DBMS notes on desktop |
 | `folder_open` | L0 | works | Open a standard folder (Downloads, Desktop, Documents...) in Finder. | downloads kholo |
+| `recent_files` | L0 | works | Files I changed in the last 3 days. | recent files |
+
+## info
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `calculate` | L0 | works | Arithmetic and percentages, offline. | what is 23 times 47 |
+| `convert_units` | L0 | works | Convert units, temperature, or currency. | convert 5 km to miles |
 
 ## media
 
@@ -54,13 +69,30 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 | `music_play` | L0 | works | Play a song, artist, album or playlist (Music library; else YouTube). | play Kesariya |
 | `youtube_play` | L0 | works (Top result via yt-dlp; falls back to the YouTube search page.) | Play a song/video on YouTube (top result) in the browser. | YouTube kholo aur Kesariya chalao |
 
+## personal
+
+| Skill | Level | Status | What it does | Example |
+|---|---|---|---|---|
+| `expense_add` | L1 | works | Log money I spent (local ledger only, no bank). | spent 120 on lunch |
+| `expense_delete` | L1 | works | Delete a logged expense (Undo helper). |  |
+| `expense_summary` | L0 | works | How much I spent (today / week / month), by category. | how much did i spend this week |
+| `habit_delete` | L1 | works | Delete a habit log (Undo helper). |  |
+| `habit_log` | L1 | works | Log a habit (water, gym, reading, meditation…) and see the streak. | log gym |
+| `habit_stats` | L0 | works | Habit counts and streaks. | my habit streaks |
+| `journal_add` | L1 | works | Write a private journal entry (stays on this Mac). | journal: aaj ka din accha tha |
+| `journal_delete` | L1 | works | Delete a journal entry (Undo helper). |  |
+| `journal_read` | L0 | works | Read my last journal entries (Mac only, never Telegram). | read my journal |
+
 ## screen
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
+| `clipboard_copy` | L1 | works | Put text on the clipboard. | copy my address to clipboard: 12 MG road |
 | `clipboard_read` | L0 | works | Read what's on the clipboard and explain/summarise it. | clipboard mein kya hai |
+| `clipboard_set` | L1 | works | Set clipboard (Undo helper). |  |
 | `read_screen` | L0 | works | Read the text on screen (local macOS Vision OCR) and explain/answer about it. | screen pe kya hai |
 | `screenshot` | L1 | works | Take a screenshot (full, window or area) and save to Desktop. | screenshot lo |
+| `type_text` | L1 | works (Needs Accessibility.) | Type text into the app in front (like dictation). | type hello team, running 5 min late |
 
 ## security
 
@@ -82,6 +114,8 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 | `refuse` | NEVER | works | Never-list: payments/UPI/banking/purchases, passwords/OTPs, public social posts, disabling security. | pay 500 to Rahul on UPI |
 | `remember` | L0 | works | Save a fact or preference about Chandan to long-term memory. | yaad rakhna ki meri exam 20 dec ko hai |
 | `resume` | L0 | works | Resume after a pause. | resume |
+| `setting_change` | L1 | works | Change Sunday's voice, speaking speed, reply length, spoken replies, wake word, or brain mode. | speak faster |
+| `setting_restore` | L1 | works | Restore a setting (Undo helper). |  |
 | `smalltalk` | L0 | works | Greetings and thanks (instant, no LLM). | hi |
 | `sunday_status` | L0 | works | Health check: runs `sunday doctor` and reads the result. | sunday status |
 | `undo` | L0 | works | Undo the last change Sunday made. | undo |
@@ -93,15 +127,24 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 | `deadline_add` | L1 | works | Save a deadline (assignment, exam, submission) with a reminder the day before. | dbms assignment ki deadline friday 5 baje hai |
 | `deadline_done` | L0 | works | Mark a deadline done (Undo helper). |  |
 | `deadlines_list` | L0 | works | List upcoming deadlines. | deadlines batao |
+| `flashcard_add` | L1 | works | Add a flashcard (question = answer). | flashcard: TCP port of HTTPS = 443 |
+| `flashcard_answer` | L0 | works | Show the answer of the open flashcard. | answer |
+| `flashcard_delete` | L1 | works | Delete a flashcard (Undo helper). |  |
+| `flashcard_grade` | L0 | works | Mark the open flashcard known or not. | got it |
+| `flashcard_quiz` | L0 | works | Quiz me on due flashcards. | quiz me |
 | `study_start` | L0 | works | Start a study session (optionally a 25-min pomodoro). | padhai shuru karo |
 | `study_stats` | L0 | works | How long he studied today or this week. | aaj kitna padha |
 | `study_stop` | L0 | works | Stop the current study session and report its length. | padhai khatam |
+| `timetable_add` | L1 | works | Add a weekly class to my timetable. | add class DBMS monday 10am |
+| `timetable_delete` | L1 | works | Delete a class (Undo helper). |  |
+| `timetable_today` | L0 | works | Classes today, tomorrow, or the next class. | aaj kaunsi classes hain |
 
 ## system
 
 | Skill | Level | Status | What it does | Example |
 |---|---|---|---|---|
 | `battery` | L0 | works | Battery percentage, charging state and time remaining. | battery kitni hai |
+| `bluetooth` | L1 | partial (Needs blueutil (installed) and the Bluetooth privacy permission for Sunday.) | Bluetooth on / off / status. | bluetooth on karo |
 | `brightness` | L0 | works (Uses brightness keys via System Events; needs Accessibility permission.) | Change screen brightness up or down (steps 1-16). | brightness badhao |
 | `dark_mode` | L0 | works | Switch macOS between dark and light mode. | dark mode on karo |
 | `display_sleep` | L0 | works | Turn the display off now (the Mac keeps running). | screen band karo |
@@ -144,8 +187,9 @@ Auto-generated from `core/skills/` — 73 skills. Levels: L0 do it · L1 do it +
 
 | Area | Skill | Why / when |
 |---|---|---|
-| study | flashcards, timetable | v2.3; tables exist (timetable), skills not wired. |
-| personal | expenses, habits, journal | v2.3; tables exist, skills not wired yet. Never connects to a bank. |
+| calls | missed-call log, answering calls | Planned, not built: macOS has no public API for incoming/missed calls; reading the FaceTime/Continuity database needs Full Disk Access and breaks between macOS versions. Flag `missed_calls` stays off. |
+| input | gesture mode | Skipped by scope for v2.3 (camera always on = privacy + battery cost). |
 | communication | read incoming iMessage/mail aloud | Not planned: needs Full Disk Access to chat.db; too much access for the benefit. |
-| calls | missed-call log + auto-answer | v2.3, behind a feature flag (off). |
 | system | Wi-Fi password (show on Mac only) | Refused by the safety rule (passwords are NEVER). |
+| learning | weekly LoRA fine-tune — training step | Partial: dataset, filters, eval, promote/rollback are built and tested; training needs `mlx-lm` + a 4.6 GB MLX copy of Qwen3-8B, and Ollama can't load MLX adapters for qwen3, so a promoted adapter is only used by mlx_lm, not by the live brain. Flag `finetune` is off. |
+| system | Bluetooth on/off | Partial: works via blueutil once the Bluetooth privacy permission is granted to Sunday. |

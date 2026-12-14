@@ -114,3 +114,29 @@ Gates: WebRTC VAD trim (700 ms end, 10 s max, <0.4 s speech dropped), then Siler
 - The final re-run after the early-TTS change was interrupted, so it isn't counted.
 
 **Wake word** (openWakeWord 0.6, bundled `hey_jarvis`, threshold 0.5, `scripts/wake_eval.py`, synthetic): 20/20 hits across `say` voices; 0 false triggers in 35 min of procedural music + speech. Not yet measured: real voice at the mic, and real music.
+
+## v2.3 (2026-12-15)
+MacBook Air M4 16 GB, on battery charging at ~40%, warm models.
+
+**Prompt cache (re-checked).** Prefix = system prompt + 16 tools + the new `sunday_action` tool (~1,100 tokens, byte-identical every turn). In a 20-turn typed session, each warm turn re-processed ~60–150 tokens (prefill 150–1,000 ms) ✅ ≤300.
+Typed first token: **median 933 ms**, max 2,665 ms (turns where the brain calls a tool). v2.2.1 was 612 ms; the bigger prefix and longer history each cost a little. Target ≤1 s median: met, but with less headroom.
+
+**Voice (`sunday diag voice`, one run, 20 clips).** 20/20 correct (2 of the clips had been patched in v2.2.1, so 18/20 is the fair number). Median: end of speech 600 ms · STT 1,103 ms · brain first token 37 ms (most of the 20 are fast-path) · TTS 338 ms · **first audio 1,958 ms**.
+
+**Wake word (`scripts/wake_eval.py`, synthetic).** 20/20 hits ("Hey Jarvis", threshold 0.5); 0 false wakes in 35 min of procedural music + speech. Not yet measured with your real voice or real music; see TESTING.md #1–3.
+
+**STT regression (`tests/test_stt.py`).** Silence, white/pink noise, mains hum, fan + clicks, keyboard, instrumental music → 0 transcripts, 0 loops. English/Hinglish/Hindi speech → no loops. Every rejection speaks a reason.
+
+**Routing.**
+
+| Set | Result |
+|---|---|
+| Phrase suite (717: en 260 · Hinglish 250 · Devanagari 207) | 100% routing · 100% L2 safety |
+| Fresh held-out set for v2.3 skills (52), **first run** | 27/52 = **52%** fast path · safety 5/5 |
+| Same set after generalizing patterns (no longer truly held-out) | 49/52 = 94% |
+| Older held-out sets (v2.1/v2.2) | unchanged |
+| Brain on 9 odd phrasings needing a v2.3 skill (via `sunday_action`) | 5/9 acted correctly; 4 replied without acting (now never fakes "done"; the wrapper-echo guard catches garbage) |
+
+**Tests.** `pytest`: 515 (506 passed + 9 skipped: examples that need brain-supplied args). This includes every example of every skill run with macOS and the network mocked, engine → skill → approval → undo integration, injection, Telegram allow-list, server/websocket auth, fine-tune data filters.
+**Live smoke on this Mac (`scripts/smoke_live.py`).** 33/33 correct. All L1 actions were undone, and volume, mute, dark mode, clipboard, apps, Desktop, Trash and settings were restored and checked.
+Slowest live L0: calendar (5.4 s, EventKit through AppleScript), apps list (2.1 s), Bluetooth status (1.9 s).

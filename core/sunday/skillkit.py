@@ -246,6 +246,9 @@ _FIXES = [(re.compile(r"\bmausam kaisa (?:aaya|aya|aayaa|raha|rahega|rehne wala)
 _KAAM = re.compile(r"\b(volume|awaaz|aawaz|sound|brightness|roshni|light)( thoda| thodi| aur| zara)? kaam\b")
 
 
+_EN_EE = {"coffee", "committee", "employee", "degree", "agree", "guarantee", "referee", "trainee", "toffee", "jamboree", "settee"}
+
+
 def _whisper_spelling(w: str) -> str:
     """The Hinglish Whisper model doubles long vowels (thodaa, chalaao, gaanaa). Fold them back to the
     common chat spelling the patterns use. Only for words of 5+ letters, so short words (aao, haan) stay."""
@@ -254,7 +257,8 @@ def _whisper_spelling(w: str) -> str:
     if len(w) >= 5 and w.isalpha():
         w = re.sub(r"aao$", "ao", w)
         w = re.sub(r"(?<=\w\w)aa$", "a", w)
-        w = re.sub(r"(?<=\w\w)ee$", "i", w)
+        if w not in _EN_EE:
+            w = re.sub(r"(?<=\w\w)ee$", "i", w)
     return w
 
 
@@ -388,9 +392,17 @@ def _compact_param(p: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+_COMMAND_TOOL = {"type": "function", "function": {
+    "name": "sunday_action",
+    "description": "Do anything else Sunday supports: log expense, spending summary, log habit, streaks, journal, add flashcard, "
+                   "quiz, add class, next class, rename/move/zip file, window, voice speed, reply length, bluetooth. "
+                   "text = the request as a short English command, e.g. 'spent 75 on coffee', 'flashcard: ram = random access memory'",
+    "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}}
+
+
 def tool_schemas() -> list[dict[str, Any]]:
     """Compact, deterministic schemas for the LLM (byte-identical every call: cache prefix)."""
-    out = []
+    out = [_COMMAND_TOOL]
     for s in llm_tools():
         drop = _DROP_PARAMS.get(s.name, set())
         props = {k: _compact_param(v) for k, v in s.params.items() if k not in drop}

@@ -27,7 +27,7 @@ from . import (approvals, brain, claude_bridge, config, control, db, engine, lea
 from .context import Ctx
 from .guard import Turn
 from .secrets import redact
-from .skillkit import REGISTRY, load_all
+from .skillkit import REGISTRY, fast_match, load_all
 
 log = logging.getLogger("sunday")
 ALLOWED_ORIGINS = ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost",
@@ -366,6 +366,30 @@ async def routines_save(r: RoutineIn) -> dict:
 @app.delete("/v1/routines/{rid}", dependencies=[Depends(auth)])
 async def routines_delete(rid: int) -> dict:
     return {"ok": routines.delete(rid)}
+
+
+@app.get("/v1/route", dependencies=[Depends(auth)])
+async def route_preview(text: str) -> dict:
+    """Dashboard routine editor: which skill a spoken step maps to (nothing is run)."""
+    m = fast_match(text[:300])
+    return {"skill": m.skill.name, "args": m.args, "level": m.skill.level} if m else {"skill": None}
+
+
+@app.get("/v1/life", dependencies=[Depends(auth)])
+async def life() -> dict:
+    import time as _t
+    from datetime import datetime as _dt
+    from skills.personal.habits import streak
+    now = _t.time()
+    exp = db.q("SELECT category, SUM(amount) s FROM expenses WHERE ts>=? GROUP BY category ORDER BY s DESC", (now - 30 * 86400,))
+    habits = [{"habit": r["habit"], "week": r["c"], "streak": streak(r["habit"])}
+              for r in db.q("SELECT habit, COUNT(*) c FROM habits WHERE ts>=? GROUP BY habit ORDER BY c DESC", (now - 7 * 86400,))]
+    return {"expenses": exp, "expenses_total": sum(r["s"] for r in exp), "habits": habits,
+            "journal_count": db.q("SELECT COUNT(*) c FROM journal")[0]["c"],
+            "flashcards_due": db.q("SELECT COUNT(*) c FROM flashcards WHERE due<=?", (now,))[0]["c"],
+            "flashcards_total": db.q("SELECT COUNT(*) c FROM flashcards")[0]["c"],
+            "timetable_today": db.q("SELECT start, end, subject, room FROM timetable WHERE weekday=? ORDER BY start", (_dt.now().weekday(),)),
+            "deadlines": db.q("SELECT title, due FROM deadlines WHERE done=0 AND due>? ORDER BY due LIMIT 6", (now - 86400,))}
 
 
 @app.get("/v1/learned", dependencies=[Depends(auth)])

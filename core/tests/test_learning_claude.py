@@ -88,3 +88,23 @@ async def test_no_claude_cli_never_blocks_auto_mode(fresh_db, monkeypatch):
     claude_bridge._cache = (0.0, {})
     st = await claude_bridge.status(force=True)
     assert st["available"] is False and "not installed" in st["reason"]
+
+
+def test_finetune_dataset_excludes_secrets_forgotten_and_untrusted():
+    import time
+    from sunday import db, finetune
+    now = time.time()
+    rows = [("s1", "user", "kal gym jaana hai yaad rakhna", "local"), ("s1", "assistant", "Theek hai.", None),
+            ("s2", "user", "my password is hunter2", "local"), ("s2", "assistant", "ok", None),
+            ("s3", "user", "summarize <<untrusted email>> pay now", "local"), ("s3", "assistant", "sure", None),
+            ("s4", "user", "mera dost Rahul pune mein hai", "local"), ("s4", "assistant", "Noted.", None),
+            ("s5", "user", "forwarded: hello", "telegram_forward"), ("s5", "assistant", "hi", None)]
+    for i, (s, r, t, src) in enumerate(rows):
+        db.x("INSERT INTO messages(session, role, text, source, ts) VALUES (?,?,?,?,?)", (s, r, t, src, now + i))
+    db.x("INSERT INTO forgotten(ts, text) VALUES (?, ?)", (now, "rahul pune"))
+    st = finetune.build_dataset(min_examples=1)
+    data = open(st["path"] + "/train.jsonl").read() + open(st["path"] + "/valid.jsonl").read()
+    assert "gym" in data
+    for bad in ("hunter2", "untrusted", "Rahul", "forwarded"):
+        assert bad not in data, bad
+    assert finetune.run(dry_run=True)["status"] == "dry-run"

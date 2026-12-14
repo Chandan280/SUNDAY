@@ -4,9 +4,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { Orb } from "./Orb";
 import { api, decide, undo } from "./api";
 
-type Page = "today" | "activity" | "memory" | "learned" | "calls" | "claude" | "settings";
+type Page = "today" | "life" | "routines" | "activity" | "memory" | "learned" | "calls" | "claude" | "settings";
 const PAGES: [Page, string][] = [
-  ["today", "Today"], ["activity", "Activity"], ["memory", "Memory"], ["learned", "Learned"],
+  ["today", "Today"], ["life", "Life & study"], ["routines", "Routines"], ["activity", "Activity"], ["memory", "Memory"], ["learned", "Learned"],
   ["calls", "Calls"], ["claude", "Claude answers"], ["settings", "Settings"],
 ];
 const ago = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -126,6 +126,77 @@ function MemoryPage() {
   );
 }
 
+function LifePage() {
+  const [d, setD] = useState<any>(null);
+  useEffect(() => { api("/v1/life").then(setD).catch(() => {}); }, []);
+  if (!d) return <div className="faint">Loading…</div>;
+  return (
+    <div className="grid2">
+      <Card title={`Spent, last 30 days · ₹${Math.round(d.expenses_total)}`}>
+        {d.expenses.length ? d.expenses.map((e: any) => <div key={e.category} className="item"><span style={{ flex: 1 }}>{e.category}</span><span>₹{Math.round(e.s)}</span></div>)
+          : <div className="faint">Say “spent 120 on lunch”.</div>}
+      </Card>
+      <Card title="Habits this week">
+        {d.habits.length ? d.habits.map((h: any) => <div key={h.habit} className="item"><span style={{ flex: 1 }}>{h.habit}</span><span className="faint">{h.week}× · streak {h.streak}</span></div>)
+          : <div className="faint">Say “aaj gym gaya” or “2 glass paani piya”.</div>}
+      </Card>
+      <Card title="Classes today">
+        {d.timetable_today.length ? d.timetable_today.map((c: any, i: number) => <div key={i} className="item"><span className="faint">{c.start}</span><span style={{ flex: 1 }}>{c.subject}</span><span className="faint">{c.room}</span></div>)
+          : <div className="faint">No classes. Say “add class DBMS monday 10am”.</div>}
+      </Card>
+      <Card title="Study">
+        <div className="item"><span style={{ flex: 1 }}>Flashcards due</span><span>{d.flashcards_due} / {d.flashcards_total}</span></div>
+        <div className="item"><span style={{ flex: 1 }}>Journal entries</span><span>{d.journal_count}</span></div>
+        {d.deadlines.map((x: any, i: number) => <div key={i} className="item"><span style={{ flex: 1 }}>{x.title}</span><span className="faint">{new Date(x.due * 1000).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span></div>)}
+      </Card>
+    </div>
+  );
+}
+
+function RoutinesPage() {
+  const [rs, setRs] = useState<any[]>([]);
+  const [name, setName] = useState("");
+  const [trig, setTrig] = useState("");
+  const [steps, setSteps] = useState("");
+  const [msg, setMsg] = useState("");
+  const load = () => api("/v1/routines").then(setRs).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const save = async () => {
+    setMsg("");
+    const lines = steps.split("\n").map((l) => l.trim()).filter(Boolean);
+    const out: any[] = [];
+    for (const l of lines) {
+      const r = await api(`/v1/route?text=${encodeURIComponent(l)}`);
+      if (!r.skill) { setMsg(`I don't understand the step “${l}”. Use a command you would say.`); return; }
+      out.push({ skill: r.skill, args: r.args });
+    }
+    if (!name || !out.length) { setMsg("Give it a name and at least one step."); return; }
+    await api("/v1/routines", { method: "POST", body: JSON.stringify({ name, triggers: trig.split(",").map((t) => t.trim()).filter(Boolean), steps: out }) });
+    setName(""); setTrig(""); setSteps(""); load();
+  };
+  return (
+    <div className="col" style={{ gap: 12 }}>
+      {rs.map((r) => (
+        <div key={r.id} className="glass card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <b>{r.name}</b>
+            {r.builtin ? <span className="faint">built-in</span> : <button className="btn2 sm" onClick={() => api(`/v1/routines/${r.id}`, { method: "DELETE" }).then(load)}>Delete</button>}
+          </div>
+          <div className="faint">Say: {r.triggers.join(" · ")}</div>
+          <div>{r.steps.map((s: any) => s.skill.replace(/_/g, " ")).join(" → ")}</div>
+        </div>
+      ))}
+      <Card title="New routine">
+        <input className="field" placeholder="Name (e.g. Gym time)" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="field" placeholder="Trigger phrases, comma separated (e.g. gym time, gym jaa raha hoon)" value={trig} onChange={(e) => setTrig(e.target.value)} />
+        <textarea className="field" rows={4} placeholder={"One command per line, as you'd say it:\nvolume 60\nplay workout music\ntimer 45 minutes"} value={steps} onChange={(e) => setSteps(e.target.value)} />
+        {msg && <div className="chip fail">{msg}</div>}
+        <button className="btn" onClick={save}>Save routine</button>
+      </Card>
+    </div>
+  );
+}
+
 function LearnedPage() {
   const [d, setD] = useState<any>(null);
   const load = () => api("/v1/learned").then(setD).catch(() => {});
@@ -161,7 +232,7 @@ function CallsPage() {
   return (
     <>
       <div className="h1">Calls</div>
-      <div className="faint sub">Missed-call log and Telegram summaries arrive in v2.3, behind a feature flag (off by default).</div>
+      <div className="faint sub">Planned, not built: macOS has no public API for incoming or missed calls, so Sunday cannot read or answer them reliably for free. See docs/skills.md.</div>
       {(t?.calls || []).map((c: any) => <div key={c.id} className="item">{c.caller} <span className="faint">{ago(c.ts)}</span></div>)}
     </>
   );
@@ -315,6 +386,8 @@ export function Dashboard() {
         {page === "today" && <Today status={status} />}
         {page === "activity" && <ActivityPage />}
         {page === "memory" && <MemoryPage />}
+        {page === "life" && <LifePage />}
+        {page === "routines" && <RoutinesPage />}
         {page === "learned" && <LearnedPage />}
         {page === "calls" && <CallsPage />}
         {page === "claude" && <ClaudePage status={status} />}

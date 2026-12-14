@@ -4,12 +4,16 @@ from pathlib import Path
 
 from sunday import skillkit
 
-PLANNED = [  # catalog items not built yet, with the honest reason
-    ("study", "flashcards, timetable", "v2.3; tables exist (timetable), skills not wired."),
-    ("personal", "expenses, habits, journal", "v2.3; tables exist, skills not wired yet. Never connects to a bank."),
+PLANNED = [  # catalog items not built, with the honest reason
+    ("calls", "missed-call log, answering calls", "Planned, not built: macOS has no public API for incoming/missed calls; reading the FaceTime/Continuity "
+     "database needs Full Disk Access and breaks between macOS versions. Flag `missed_calls` stays off."),
+    ("input", "gesture mode", "Skipped by scope for v2.3 (camera always on = privacy + battery cost)."),
     ("communication", "read incoming iMessage/mail aloud", "Not planned: needs Full Disk Access to chat.db; too much access for the benefit."),
-    ("calls", "missed-call log + auto-answer", "v2.3, behind a feature flag (off)."),
     ("system", "Wi-Fi password (show on Mac only)", "Refused by the safety rule (passwords are NEVER)."),
+    ("learning", "weekly LoRA fine-tune — training step", "Partial: dataset, filters, eval, promote/rollback are built and tested; training "
+     "needs `mlx-lm` + a 4.6 GB MLX copy of Qwen3-8B, and Ollama can't load MLX adapters for qwen3, so a promoted adapter "
+     "is only used by mlx_lm, not by the live brain. Flag `finetune` is off."),
+    ("system", "Bluetooth on/off", "Partial: works via blueutil once the Bluetooth privacy permission is granted to Sunday."),
 ]
 
 
