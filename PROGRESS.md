@@ -8,7 +8,23 @@ Resume from this file alone. Branch: `v2`. v1 is tagged `v1-final` and lives in 
   (node_modules dropped; reinstallable). The folder is now a checkout of github.com/Chandan280/SUNDAY.
 - Tag `v1-final` pushed. Branch `v2` created; v1 code moved with `git mv` into `legacy/`.
 
-## Plan (build order)
+## FINAL PRIORITY RULE — milestones (overrides addenda order)
+Do not start the next milestone until the current one runs end-to-end and its tests pass. Tag each.
+- **v2.0 MVP**: core brain + streaming, Telegram (text + voice notes, allow-list), voice in/out on
+  Mac, fast path + top 25 skills (apps, volume, timers, reminders, calendar, YouTube/Music, web
+  answers, files find/open), approvals + kill switch, launchd always-on, quick bar + menu bar orb,
+  MORNING.md.
+- **v2.1**: Claude bridge, memory + corrections learning, Dashboard, remaining system/file/browser
+  skills, phrase test suite.
+- **v2.2**: communication, study/coding/security-lab skills, routines, proactive scheduler,
+  Tailscale + iPhone Shortcut, voice ID.
+- **v2.3**: missed calls (flagged), weekly fine-tune (flagged), portfolio README.
+Decision log (safer + simpler when addenda conflict):
+- D1 Skills live in `core/skills/<category>/<name>.py` (catalog A1) — replaces the earlier `tools/`.
+- D2 Engine code for routines/learning/Claude written early but only claimed working at v2.1/v2.2.
+- D3 Core binds 127.0.0.1; the Tailscale listener (v2.2) is a separate opt-in bind to the 100.x IP only.
+
+## Plan (original build order; superseded by milestones)
 1. core: FastAPI on 127.0.0.1 + token, brain (Ollama, streaming, keep_alive=-1), memory (SQLite)
 2. telegram: long-polling bot, allow-list, voice notes, approvals buttons, briefing
 3. voice: ears (mlx-whisper + VAD), voice (Kokoro, streaming sentences), wake word
@@ -46,6 +62,30 @@ non-urgent ping/hour), B15 meeting mode, B16 missed calls (flag OFF, last), B17 
 Part C: C1 ≥400-utterance phrase suite (~⅓ Hindi/English/Hinglish), ≥95% routing, ≥98% L2 safety;
 C2 per-category latency in docs/benchmarks.md; C3 activity log + undo; C4 docs/skills.md generated;
 C5 docs/comparison.md; C6 MORNING.md custom wake word training; C7 unbuildable-for-free → "planned".
+
+## Addendum 3 (final)
+- T1 Tailscale: optional 2nd listener ONLY on the Tailscale 100.x address, token required; iPhone
+  Shortcut "Ask Sunday" (dictate → POST /v1/ask → speak reply) documented in MORNING.md; optional
+  read-only dashboard over Tailscale.
+- T2 Voice ID: local speaker verification (resemblyzer/speechbrain); unknown speakers → L0 info only.
+- T3 Kill switch: "Sunday stop/ruko" + Telegram /stop cancel tasks, audio, pending approvals.
+- T4 Watchdog launchd job: Telegram alert on crash-loop; nightly self-test.
+- T5 Privacy/backup: never store raw audio; logs rotate 30 days; encrypted nightly backup to
+  App Support/Sunday/backups; `sunday export`, `sunday uninstall`.
+- T6 Power-aware: battery <30% or thermal pressure → smaller model + lower wake CPU; restore on AC.
+- T7 `sunday update`: git pull → tests → restart; auto-rollback on failure.
+- T8 README: Mermaid architecture diagram, features table, demo checklist, screenshots/ folder.
+
+## Addendum 4 — learning loop
+- L1 Corrections ("nahi", "galat", "I meant", undo right after an action) → feedback table
+  (input, wrong, right); similar past corrections retrieved as few-shot before routing.
+- L2 Fast-path growth: utterance → same skill 3+ successes → learned exact pattern
+  (Dashboard → Learned, removable).
+- L3 Preference learning (player, browser, voice speed, reply length) → shown with "forget this".
+- L4 Optional weekly MLX LoRA fine-tune (OFF by default): dataset from approved convos +
+  corrections (no secrets / third-party content), eval on phrase suite + held-out, promote only if
+  better, keep last 3 adapters, rollback; log in docs/learning.md.
+- L5 Never train on forgotten content; deleting memory removes it from future datasets.
 
 ## Status
 ### Done

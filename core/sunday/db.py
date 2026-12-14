@@ -53,6 +53,37 @@ CREATE TABLE IF NOT EXISTS claude_answers (
   ms INTEGER);
 CREATE TABLE IF NOT EXISTS ignored_senders (
   id INTEGER PRIMARY KEY, ts REAL NOT NULL, user_id TEXT, username TEXT, kind TEXT);
+CREATE TABLE IF NOT EXISTS routines (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, triggers TEXT NOT NULL, steps TEXT NOT NULL,
+  builtin INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS expenses (
+  id INTEGER PRIMARY KEY, ts REAL NOT NULL, amount REAL NOT NULL, category TEXT NOT NULL, note TEXT);
+CREATE TABLE IF NOT EXISTS habits (
+  id INTEGER PRIMARY KEY, ts REAL NOT NULL, habit TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, note TEXT);
+CREATE TABLE IF NOT EXISTS journal (
+  id INTEGER PRIMARY KEY, ts REAL NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clipboard_hist (
+  id INTEGER PRIMARY KEY, ts REAL NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS timetable (
+  id INTEGER PRIMARY KEY, weekday INTEGER NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL,
+  subject TEXT NOT NULL, room TEXT);
+CREATE TABLE IF NOT EXISTS deadlines (
+  id INTEGER PRIMARY KEY, title TEXT NOT NULL, due REAL NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+  created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS study_sessions (
+  id INTEGER PRIMARY KEY, start REAL NOT NULL, end REAL, subject TEXT);
+CREATE TABLE IF NOT EXISTS aliases (
+  alias TEXT PRIMARY KEY, target TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY, ts REAL NOT NULL, input TEXT NOT NULL, wrong TEXT, right TEXT,
+  kind TEXT NOT NULL DEFAULT 'correction');
+CREATE TABLE IF NOT EXISTS learned (
+  id INTEGER PRIMARY KEY, utterance TEXT NOT NULL UNIQUE, skill TEXT NOT NULL, args TEXT NOT NULL,
+  hits INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS prefs (
+  k TEXT PRIMARY KEY, v TEXT NOT NULL, counts TEXT NOT NULL DEFAULT '{}', updated REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, ts REAL NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 """
 
 _local = threading.local()
@@ -97,3 +128,13 @@ def emit(kind: str, payload: dict[str, Any]) -> int:
     """Append to the events outbox (read by app SSE + Telegram bot)."""
     return x("INSERT INTO events(ts, kind, payload) VALUES (?,?,?)",
              (time.time(), kind, json.dumps(payload, ensure_ascii=False)))
+
+
+def kv_get(k: str, default: Any = None) -> Any:
+    r = q("SELECT v FROM kv WHERE k=?", (k,))
+    return json.loads(r[0]["v"]) if r else default
+
+
+def kv_set(k: str, v: Any) -> None:
+    x("INSERT INTO kv(k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+      (k, json.dumps(v, ensure_ascii=False)))

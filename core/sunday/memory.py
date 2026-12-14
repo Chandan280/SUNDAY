@@ -58,9 +58,21 @@ def edit(fact_id: int, text: str) -> bool:
 
 
 def forget(fact_id: int) -> bool:
-    existed = bool(db.q("SELECT 1 FROM facts WHERE id=?", (int(fact_id),)))
+    """Delete a memory AND scrub it from stored conversations/summaries so it can never reach a
+    future training set (Addendum 4, L5). Only a hash is kept, as an exclusion marker."""
+    import hashlib
+    rows = db.q("SELECT text FROM facts WHERE id=?", (int(fact_id),))
+    if not rows:
+        return False
+    text = rows[0]["text"]
     db.x("DELETE FROM facts WHERE id=?", (int(fact_id),))
-    return existed
+    needle = text.strip().lower()
+    if len(needle) >= 6:
+        db.x("DELETE FROM messages WHERE instr(lower(text), ?) > 0", (needle,))
+        db.x("DELETE FROM summaries WHERE instr(lower(text), ?) > 0", (needle,))
+    db.x("INSERT INTO forgotten(ts,text) VALUES (?,?)",
+         (time.time(), hashlib.sha256(needle.encode()).hexdigest()))
+    return True
 
 
 def forget_matching(text: str) -> int:

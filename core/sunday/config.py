@@ -51,6 +51,12 @@ DEFAULTS: dict[str, Any] = {
     # {"name": "fs", "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/tmp/x"],
     #  "tools": {"read_file": "auto", "write_file": "approve"}}
     "mcp_servers": [],
+    "location": {"name": "Dehradun", "lat": 30.3165, "lon": 78.0322},
+    "small_model": "qwen3:4b",
+    "speaker_id": False,
+    "tailscale": False,
+    "watch_sites": ["https://bunkr.co.in"],
+    "finetune": False,
 }
 
 _lock = threading.Lock()
