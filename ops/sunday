@@ -1,0 +1,4 @@
+#!/bin/zsh
+# SUNDAY CLI wrapper. Install on PATH:  ln -sf ~/Desktop/SUNDAY/ops/sunday ~/.local/bin/sunday
+HERE="${0:A:h}"
+cd "$HERE/../core" && exec "$HERE/../core/.venv/bin/python" -m sunday.cli "$@"

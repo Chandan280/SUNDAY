@@ -82,6 +82,13 @@ def main():
             ok = bool(check(r["text"]))
             q_ok += ok
             rows.append({"lang": lang, "prompt": p, "reply": r["text"][:300], "ok": ok, "first_ms": r["first_ms"], "tps": r["tps"]})
+        nt_ok, ntrows = 0, []
+        for lang, p, check in QA:  # pure language quality: no tools offered
+            ctxl = persona.turn_context(persona.detect_language(p), [], None)
+            r = chat(model, [sysm, {"role": "user", "content": ctxl + "\n" + p}], None)
+            ok = bool(check(r["text"]))
+            nt_ok += ok
+            ntrows.append({"lang": lang, "prompt": p, "reply": r["text"][:300], "ok": ok, "first_ms": r["first_ms"], "tps": r["tps"]})
         t_ok, trows = 0, []
         for p, exp in TOOLQ:
             ctxl = persona.turn_context(persona.detect_language(p), [], None)
@@ -91,9 +98,9 @@ def main():
             t_ok += ok
             trows.append({"prompt": p, "expected": exp, "got": got, "ok": ok})
         firsts = sorted(x["first_ms"] for x in rows)
-        res[model] = {"load_s": load_s, "qa_score": f"{q_ok}/{len(QA)}", "tool_score": f"{t_ok}/{len(TOOLQ)}",
+        res[model] = {"load_s": load_s, "qa_score": f"{q_ok}/{len(QA)}", "qa_notools_score": f"{nt_ok}/{len(QA)}", "tool_score": f"{t_ok}/{len(TOOLQ)}",
                       "first_ms_median": firsts[len(firsts) // 2], "tps_median": sorted(x["tps"] for x in rows)[len(rows) // 2],
-                      "qa": rows, "tools": trows}
+                      "qa": rows, "qa_notools": ntrows, "tools": trows}
         print(model, {k: v for k, v in res[model].items() if k not in ("qa", "tools")}, flush=True)
         httpx.post("http://127.0.0.1:11434/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
     out = Path(__file__).resolve().parents[2] / "docs" / "bench_models.json"

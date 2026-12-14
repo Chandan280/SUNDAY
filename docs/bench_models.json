@@ -1,0 +1,395 @@
+{
+ "qwen3:8b": {
+  "load_s": 0.2,
+  "qa_score": "7/9",
+  "tool_score": "8/8",
+  "first_ms_median": 412,
+  "tps_median": 20.2,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "The capital of Australia is Canberra.",
+    "ok": true,
+    "first_ms": 421,
+    "tps": 22.4
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "15% of 840 is 126.",
+    "ok": true,
+    "first_ms": 231,
+    "tps": 21.0
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "A firewall monitors and controls incoming and outgoing network traffic based on predetermined security rules to prevent unauthorized access to a private network.",
+    "ok": true,
+    "first_ms": 234,
+    "tps": 20.1
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Bhai, photosynthesis is the process by which plants convert sunlight, water, and carbon dioxide into glucose and oxygen.",
+    "ok": false,
+    "first_ms": 417,
+    "tps": 20.3
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1417,
+    "tps": 20.3
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "SQL injection ek hacking technique hai jo database se data lene ke liye use kiya jata hai. Ek hacker SQL query use karta hai jo application ke code mein insert karta hai, jo database ke data ko access karne me help karta hai. Isse data leke, modify karke ya system ko crash karne ka risk hota hai.",
+    "ok": true,
+    "first_ms": 287,
+    "tps": 19.8
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "भारत की राजधानी नई दिल्ली है।",
+    "ok": true,
+    "first_ms": 412,
+    "tps": 20.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "आप अपने लक्ष्य के करीब पहुँच रहे हैं, जिसके लिए आपको बहुत अच्छा काम करने के लिए धन्यवाद। आगे बढ़ते रहें, आप बहुत अच्छा कर सकते हैं!",
+    "ok": true,
+    "first_ms": 407,
+    "tps": 19.0
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "पानी का रासायनिक सूत्र H₂O है।",
+    "ok": true,
+    "first_ms": 412,
+    "tps": 20.0
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": "weather",
+    "ok": true
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": "calendar_create",
+    "ok": true
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": null,
+    "ok": true
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": null,
+    "ok": true
+   }
+  ]
+ },
+ "llama3.1:8b": {
+  "load_s": 10.7,
+  "qa_score": "0/9",
+  "tool_score": "5/8",
+  "first_ms_median": 1119,
+  "tps_median": 21.2,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1235,
+    "tps": 21.7
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "{\"name\": \"math_answer\", \"parameters\": {\"query\": \"15% of 840\"}}",
+    "ok": false,
+    "first_ms": 1105,
+    "tps": 21.3
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1089,
+    "tps": 20.4
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1205,
+    "tps": 21.2
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1027,
+    "tps": 21.3
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1097,
+    "tps": 21.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 3400,
+    "tps": 20.5
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "",
+    "ok": false,
+    "first_ms": 1119,
+    "tps": 21.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 4273,
+    "tps": 20.5
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": "reminder_create",
+    "ok": true
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": "web_answer",
+    "ok": false
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": "calendar_create",
+    "ok": true
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": "web_answer",
+    "ok": true
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": "web_answer",
+    "ok": false
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": "web_answer",
+    "ok": false
+   }
+  ]
+ },
+ "aya-expanse:8b": {
+  "load_s": 11.3,
+  "qa_score": "1/9",
+  "tool_score": "2/8",
+  "first_ms_median": 3377,
+  "tps_median": 19.4,
+  "qa": [
+   {
+    "lang": "en",
+    "prompt": "What is the capital of Australia?",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"web_answer\",\n        \"parameters\": {\n            \"query\": \"capital of Australia\"\n        }\n    }\n]`",
+    "ok": false,
+    "first_ms": 1506,
+    "tps": 19.9
+   },
+   {
+    "lang": "en",
+    "prompt": "What is 15% of 840?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 3798,
+    "tps": 19.7
+   },
+   {
+    "lang": "en",
+    "prompt": "In one sentence, what does a firewall do?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 3189,
+    "tps": 19.4
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Bhai, photosynthesis kya hota hai? ek line mein batao",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"directly-answer\",\n        \"parameters\": {}\n    }\n]`\n\n\"फोटोसिंथेसिस एक प्रक्रिया है जिसमें पौधे सूर्य की ऊर्जा का उपयोग करके कार्बन डाइऑक्साइड और पानी से ग्लूकोज़ बनाते हैं।\"",
+    "ok": false,
+    "first_ms": 1351,
+    "tps": 19.5
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "Mujhe kal exam hai, 2 tips do jaldi",
+    "reply": "",
+    "ok": false,
+    "first_ms": 5384,
+    "tps": 18.8
+   },
+   {
+    "lang": "hinglish",
+    "prompt": "SQL injection kya hai? short mein samjhao",
+    "reply": "",
+    "ok": false,
+    "first_ms": 3377,
+    "tps": 18.8
+   },
+   {
+    "lang": "hindi",
+    "prompt": "भारत की राजधानी क्या है?",
+    "reply": "Action: `[\n    {\n        \"tool_name\": \"remember\",\n        \"parameters\": {\n            \"fact\": \"भारत की राजधानी नई दिल्ली है।\"\n        }\n    }\n]`",
+    "ok": true,
+    "first_ms": 1407,
+    "tps": 19.5
+   },
+   {
+    "lang": "hindi",
+    "prompt": "मुझे एक छोटा सा motivational संदेश दो",
+    "reply": "",
+    "ok": false,
+    "first_ms": 3594,
+    "tps": 19.2
+   },
+   {
+    "lang": "hindi",
+    "prompt": "पानी का रासायनिक सूत्र क्या है?",
+    "reply": "",
+    "ok": false,
+    "first_ms": 6039,
+    "tps": 19.3
+   }
+  ],
+  "tools": [
+   {
+    "prompt": "remind me tomorrow at 9 am to submit the lab record",
+    "expected": "reminder_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "kal subah 9 baje yaad dilana ki lab record submit karna hai",
+    "expected": "reminder_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "what's the weather like in Dehradun right now?",
+    "expected": "weather",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "search the web for the latest iPhone price in India",
+    "expected": "web_answer",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "add a meeting with Rahul on 2026-12-16T15:00 to my calendar",
+    "expected": "calendar_create",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "Who won yesterday's IPL match?",
+    "expected": "web_answer",
+    "got": null,
+    "ok": false
+   },
+   {
+    "prompt": "What is 2+2?",
+    "expected": null,
+    "got": null,
+    "ok": true
+   },
+   {
+    "prompt": "Tell me a joke",
+    "expected": null,
+    "got": null,
+    "ok": true
+   }
+  ]
+ }
+}
