@@ -51,6 +51,9 @@ Ready but waiting on you: Telegram (step 1), voice on the Mac (step 2).
 15. **Wake word is "Hey Jarvis" for now.** A "Hey Sunday" model must be trained; see `docs/train_wake.md` (free Colab, ~1 h). Drop the `.onnx` into `~/Library/Application Support/Sunday/models/wake/hey_sunday.onnx` and restart.
 16. **Try it:** say "Hey Jarvis", then "battery kitni hai". If it didn't hear you, it says "Sunai nahi diya, phir se boliye" and shows why.
 
+17. **Bluetooth permission** (for "bluetooth on/off"): System Settings → Privacy & Security → **Bluetooth** → add/allow Sunday (Python), then `sunday restart`.
+18. **v2.3: test by talking.** Open `TESTING.md`: 90 spoken checks with expected results and speeds. If something fails, the bottom of TESTING.md says which 3 commands to run and send.
+
 ## 3. Benchmarks and choices
 - **Brain: qwen3:8b.**
   - Tool calls 8/8 and QA 9/9 across English/Hinglish/Hindi.
@@ -66,6 +69,8 @@ Ready but waiting on you: Telegram (step 1), voice on the Mac (step 2).
 - Tests: pytest 108/108, phrase suite 503/503 (fresh held-out sets: 77–84% for v2.1, 30% for v2.2 skills before fixes), e2e 12/12, doctor 9/13 (the rest are your steps above).
 
 ## 4. Known issues / next
+- **v2.3** (details in docs/benchmarks.md): 106 skills. New: expenses, habits, journal, flashcards, timetable, calculator/units/currency, windows, file rename/move/copy/zip, typing, settings by voice, Bluetooth. Phrase suite 717 at 100%. Live smoke 33/33 with everything restored. Spoken first audio median 1.96 s; typed first word 0.93 s.
+- **Not built (honest):** taking/missed phone calls (no macOS API), gesture mode (skipped). The weekly fine-tune is built but off, and can't train until you install mlx-lm (see docs/learning.md).
 - **v2.2.1 numbers** (details in docs/benchmarks.md): spoken first audio median 2.08 s (was 3.5 s); simple commands 1.4–1.8 s ✅; LLM answers 2.7–4 s ✗ (STT ~1.1 s is the floor). Typed first word median 0.61 s ✅.
 - **Not yet tested with your real voice:** 20× wake word, false triggers with real music, barge-in. Synthetic: 20/20 hits, 0 false triggers in 35 min.
 - Dangerous commands always ask first: shutdown/restart, empty trash, Wi-Fi off, terminal commands, file deletion.

@@ -219,3 +219,25 @@ v2.1 tagged and merged (2026-12-14 ~11:20).
 - Live mic tests need the user's Allow (MORNING step 14); "Hey Sunday" model needs Colab training (docs/train_wake.md).
 ### Next
 - v2.3 (see above).
+
+## v2.3 — complete build except phone calls (2026-12-15)
+### Done
+- New skills (33): expense_add/summary, habit_log/stats, journal_add/read, flashcard_add/quiz/answer/grade, timetable_add/today, calculate, convert_units (+ live currency), window (min/full/close/hide/new/tile), force_quit (L2), folder_create, file_rename/move/copy/zip, recent_files, type_text, clipboard_copy, setting_change (+restore), bluetooth; undo helpers for each.
+- Brain: generic `sunday_action` tool → fast-path router → same approvals (can't bypass L2); command results spoken directly; wrapper-echo guard; Roman-only Hinglish rule.
+- Dashboard: Life & study page, Routines editor (steps typed as spoken commands, validated via /v1/route); Calls page marked planned. Panel shows the real wake phrase; missed-calls toggle removed.
+- Weekly fine-tune pipeline (off): dataset + filters + eval + promote/rollback (`sunday finetune [--dry-run|rollback]`), nightly hook on Sundays.
+- Export includes timetable + flashcards. Stale mic error clears when audio resumes.
+- Tests: every skill example with mocks, v2.3 behaviour, engine integration, websocket/CORS auth, music clip, fine-tune filters. Phrase suite 717 (≥600, Hindi ≥28%). Held-out v2.3 set. `scripts/smoke_live.py`.
+- Docs: TESTING.md (90 spoken checks + bug-report section), docs/comparison.md, docs/learning.md, README, skills.md, benchmarks.
+### Test results
+- pytest 506 passed / 9 skipped; phrases 100% / 100%; held-out v2.3 52% first run (94% after generalizing); live smoke 33/33; diag voice 20/20, first audio 1.96 s; session20 median 933 ms; wake 20/20 synthetic, 0 FP; doctor 10/14 (rest = user steps).
+### Decisions
+- D15: model routing by task stays "8b for everything, 4b-instruct only on heat/memory/battery". 4b-instruct scored 6/10 on tool calls; keeping both resident costs ~2.6 GB.
+- D16: the LLM keeps a small fixed tool list (cache + accuracy) plus one generic `sunday_action`, instead of 100+ tool schemas (+~4k prefix tokens ≈ +25 s cold prefill).
+- D17: Bluetooth off, force quit, shutdown/restart are L2; journal is never sent to Telegram.
+### Known risks (see final message)
+- qwen3:8b doesn't always call `sunday_action` on unusual phrasings (5/9).
+- Each Sunday.app rebuild re-asks for the microphone permission (ad-hoc signature).
+- Calendar queries are slow (~5 s).
+### Next
+- User testing via TESTING.md; then fixes from the results. Train "Hey Sunday" on Colab.
